@@ -2820,6 +2820,16 @@
         tag: "AVANTAJ"
     },
     {
+        text: "KREDİ KARTLARINA VADE FARKSIZ 3 TAKSİT İMKANI",
+        highlight: true,
+        tag: "ÖDEME"
+    },
+    {
+        text: "KAPIDA NAKİT VE KREDİ KARTI İLE ÖDEME İMKANI",
+        highlight: true,
+        tag: "ÖDEME"
+    },
+    {
         text: "TÜM ÜRÜNLERDE SEPETTE %30 İNDİRİM FIRSATI",
         highlight: false,
         tag: "KAMPANYA"

@@ -14,7 +14,7 @@
  *   3. Kargo bilgisi ve geri sayım
  *   4. Ürün geri bildirim formu
  *   5. Beden tablosu oluşturma ve düzenleme
- *   6. Havale indirim bilgisi
+ *   6. Havale indirimi ve taksit bilgisi
  *   7. Ödeme ve taksit seçenekleri
  *   8. Bedenimi bul butonu
  *   9. Sabit sepete ekle barı
@@ -2467,15 +2467,17 @@ body #divKargoBedava { display:none!important; }
 })();
 
 /* ========================================================================
- * BÖLÜM 6: HAVALE İNDİRİM BİLGİSİ
+ * BÖLÜM 6: HAVALE İNDİRİMİ VE TAKSİT BİLGİSİ
  *
- * Ürün fiyatına göre havale indirimini hesaplar ve avantajlı tutarı gösterir.
+ * Ürün fiyatına göre havale indirimini ve vade farksız taksit tutarını gösterir.
  * Varyant veya fiyat değiştiğinde hesaplamayı yeniler.
  * ====================================================================== */
 (function () {
     'use strict';
 
     var DISCOUNT_RATE = 0.05;
+    // Kredi kartına vade farksız taksit sayısı; taksit tutarı ürün fiyatından hesaplanır.
+    var INSTALLMENT_COUNT = 3;
     var BRAND_BLUE = '#0c154c';
     var STYLE_ID = 'otsBankTransferDiscountStyles';
     var WIDGET_ID = 'otsBankTransferDiscount';
@@ -2601,6 +2603,21 @@ body #divKargoBedava { display:none!important; }
             '  background: var(--ots-bank-blue);',
             '}',
             '#otsBankTransferDiscount .ots-bank-transfer-text { color: var(--ots-bank-blue); white-space: nowrap; font-weight: 800; }',
+            '#otsBankTransferDiscount .ots-installment-row {',
+            '  border-color: rgba(28,185,103,.35);',
+            '  background: linear-gradient(90deg, rgba(236,251,242,.98) 0%, rgba(255,255,255,.96) 75%);',
+            '  box-shadow: 0 12px 32px rgba(28,185,103,.09);',
+            '}',
+            '#otsBankTransferDiscount .ots-installment-row .ots-bank-transfer-amount {',
+            '  background: var(--ots-bank-green);',
+            '  letter-spacing: .02em;',
+            '}',
+            '#otsBankTransferDiscount .ots-installment-per {',
+            '  color: #138a4c;',
+            '  font-weight: 900;',
+            '  white-space: nowrap;',
+            '}',
+            '#otsBankTransferDiscount .ots-installment-per:empty { display: none; }',
             '@media (max-width: 540px) {',
             '  #otsBankTransferDiscount { max-width: none; gap: 6px; margin: 10px 0 13px; }',
             '  #otsBankTransferDiscount .ots-product-campaign-row { min-height: 44px; padding: 8px 9px; border-radius: 12px; }',
@@ -2854,7 +2871,7 @@ body #divKargoBedava { display:none!important; }
         var widget = document.createElement('div');
         widget.id = WIDGET_ID;
         widget.setAttribute('role', 'note');
-        widget.setAttribute('aria-label', 'Ürün kampanyası ve havale indirimi');
+        widget.setAttribute('aria-label', 'Ürün kampanyası, havale indirimi ve taksit avantajı');
         widget.innerHTML = [
             '<div class="ots-product-campaign-row is-hidden">',
             '  <span class="ots-product-campaign-text"><span class="ots-product-campaign-prefix">Aktif Kampanya:</span><span class="ots-product-campaign-title"></span></span>',
@@ -2868,6 +2885,15 @@ body #divKargoBedava { display:none!important; }
             '    <strong class="ots-bank-transfer-amount"></strong>',
             '    <span class="ots-bank-transfer-text">daha az ödeyin!</span>',
             '  </span>',
+            '</div>',
+            '<div class="ots-bank-transfer-row ots-installment-row">',
+            '  <span class="ots-bank-transfer-copy">',
+            '    <span class="ots-bank-transfer-prefix">Taksit Avantajı:</span>',
+            '    <span aria-hidden="true">\uD83D\uDCB3</span>',
+            '    <span class="ots-bank-transfer-label">Kredi kartına</span>',
+            '    <strong class="ots-bank-transfer-amount">VADE FARKSIZ ' + INSTALLMENT_COUNT + ' TAKSİT</strong>',
+            '    <span class="ots-installment-per"></span>',
+            '  </span>',
             '</div>'
         ].join('');
         return widget;
@@ -2875,7 +2901,7 @@ body #divKargoBedava { display:none!important; }
 
     function updateWidget(widget, price) {
         var saving = price * DISCOUNT_RATE;
-        var amount = widget.querySelector('.ots-bank-transfer-amount');
+        var amount = widget.querySelector('.ots-bank-transfer-row:not(.ots-installment-row) .ots-bank-transfer-amount');
         var campaign = getProductCampaign();
         var campaignRow = widget.querySelector('.ots-product-campaign-row');
         var campaignTitle = widget.querySelector('.ots-product-campaign-title');
@@ -2884,6 +2910,10 @@ body #divKargoBedava { display:none!important; }
         // Değer aynıysa yazılmaz; aksi halde Bölüm 13 gözlemcisiyle karşılıklı döngü oluşur.
         var savingText = formatTL(saving);
         if (amount.textContent !== savingText) amount.textContent = savingText;
+
+        var perInstallment = widget.querySelector('.ots-installment-per');
+        var perText = price > 0 ? INSTALLMENT_COUNT + ' x ' + formatTL(price / INSTALLMENT_COUNT) : '';
+        if (perInstallment && perInstallment.textContent !== perText) perInstallment.textContent = perText;
 
         if (campaign && campaign.title && campaignRow && campaignTitle && campaignLink) {
             campaignTitle.textContent = campaign.title;
@@ -3231,7 +3261,7 @@ body #divKargoBedava { display:none!important; }
         var saving = cardPrice > transferPrice ? cardPrice - transferPrice : 0;
         // Üstteki havale kutusu (Bölüm 6) %5'i sepette geçerli kampanyalı fiyattan hesaplar;
         // tutarlar aynı görünsün diye varsa o kutudaki tasarruf kullanılır.
-        var widgetSaving = parsePrice(text('.ots-bank-transfer-amount'));
+        var widgetSaving = parsePrice(text('#otsBankTransferDiscount .ots-bank-transfer-row:not(.ots-installment-row) .ots-bank-transfer-amount'));
         if (widgetSaving > 0) saving = widgetSaving;
 
         return {
@@ -3264,8 +3294,9 @@ body #divKargoBedava { display:none!important; }
             buildCard({
                 className: 'is-card',
                 icon: cardIcon(),
-                title: 'Kredi Kartı - Tek Çekim',
-                description: 'Kartınızla tek seferde, ek ücret olmadan.'
+                title: 'Kredi Kartı',
+                badge: 'Vade farksız 3 taksit',
+                description: 'Tek çekim veya vade farksız 3 taksitle ödeyin.'
             }),
             data.doorCash ? buildCard({
                 className: 'is-door-cash',
