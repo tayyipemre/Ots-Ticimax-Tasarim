@@ -2830,7 +2830,7 @@
         tag: "ÖDEME"
     },
     {
-        text: "TÜM ÜRÜNLERDE SEPETTE %30 İNDİRİM FIRSATI",
+        text: "TÜM ÜRÜNLERDE SEPETTE %20 İNDİRİM FIRSATI",
         highlight: false,
         tag: "KAMPANYA"
     },
