@@ -28,12 +28,12 @@
             active: true,
             tag: 'Aralık Fırsatları',
             title: 'Tüm Ürünlerde %20 İndirim Fırsatı!',
-            subtitle: '3000 TL ve üzeri alışverişlerde 250 TL indirim',
+            subtitle: 'Havale ödemelerinde %5 ekstra indirim',
             description: 'Sepet avantajı ve havale/EFT fırsatı birlikte seni bekliyor.',
             image: 'https://static.ticimax.cloud/cdn-cgi/image/width=1497,quality=99,format=webp/30662/uploads/sayfatasarim/sayfa33/ic-giyim-indirim-8a21.jpg',
             url: 'https://www.otsicgiyim.com/sepet-kampanyasi',
             cta: 'Kampanyayı incele',
-            pill: '%20 + 250 TL'
+            pill: '%20 + %5'
         },
         {
             active: true,
@@ -629,7 +629,7 @@
             '    <aside class="ots-campaign-hero-panel">',
             '      <strong>Tüm ürünlerde %20 indirim.</strong>',
             '      <p>Şu an aktif fırsat, sepet avantajını havale/EFT ödemelerinde ek indirimle birleştirir.</p>',
-            '      <div class="ots-campaign-mini-badges"><span>%20 indirim</span><span>%5 EFT avantajı</span><span>250 TL İndirim</span></div>',
+            '      <div class="ots-campaign-mini-badges"><span>%20 indirim</span><span>%5 EFT avantajı</span><span>Vade farksız 3 taksit</span></div>',
             '    </aside>',
             '  </div>',
             '  <div class="ots-campaign-grid">',
