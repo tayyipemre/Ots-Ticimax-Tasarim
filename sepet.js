@@ -741,7 +741,7 @@
     var FALLBACK_LIMIT = 2000;
     // Sepet indirimi hedefi; Ticimax'taki sepet kampanyası ile aynı tutulmalıdır.
     // Kartı kapatmak için enabled: false yapılabilir.
-    var DISCOUNT_GOAL = { enabled: true, threshold: 3000, amount: 250 };
+    var DISCOUNT_GOAL = { enabled: false, threshold: 3000, amount: 250 }; // Aralık 2026: kampanya yok, kart kapalı
     var STYLE_ID = 'otsFreeShippingBarStyles';
     var GOALS_CLASS = 'ots-cart-goals';
     var BAR_CLASS = 'ots-free-shipping';

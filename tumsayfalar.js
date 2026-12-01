@@ -2834,11 +2834,6 @@
         highlight: false,
         tag: "KAMPANYA"
     },
-    {
-        text: "3000 TL ÜZERİ ALIŞVERİŞLERDE 250 TL İNDİRİM",
-        highlight: false,
-        tag: "KAMPANYA"
-    },
     ];
 
     function cleanLeakedCampaignCssText() {
