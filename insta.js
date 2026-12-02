@@ -215,25 +215,35 @@
                 comments.parentNode.insertBefore(root, comments);
             }
         }
-        if (!root || root.getAttribute('data-ots-instagram-ready') === 'true') return false;
+        if (!root) return false;
+        var inline = window.OTS_INSTAGRAM_VIDEOS;
+        var url = safeUrl(root.getAttribute('data-videos-url') || MANIFEST_URL);
+        var sourceId = Array.isArray(inline) ? 'inline' : url;
+        var replacing = root.getAttribute('data-ots-instagram-ready') === 'true';
+        if (replacing && root.getAttribute('data-ots-instagram-source') === sourceId) return true;
         root.setAttribute('data-ots-instagram-ready', 'true');
-        root.hidden = true;
-        window.OTSInstagramVideos = {
-            setVideos: function (items) {
-                if (!Array.isArray(items)) return;
+        root.setAttribute('data-ots-instagram-source', sourceId);
+        if (!replacing) root.hidden = true;
+        var api = {
+            setVideos: function (items, force) {
+                // Eski scriptin geç tamamlanan isteği güncel listeyi ezmesin.
+                if (!Array.isArray(items) || (replacing && force !== true)) return;
                 render(root, items.map(normalize).filter(Boolean));
             }
         };
-        var inline = window.OTS_INSTAGRAM_VIDEOS;
-        var url = safeUrl(root.getAttribute('data-videos-url') || MANIFEST_URL);
+        window.OTSInstagramVideos = api;
         var source = Array.isArray(inline) ? Promise.resolve(inline) :
             (url ? fetch(url, { cache: 'no-cache' }).then(function (response) {
                 if (!response.ok) throw new Error('Video listesi yüklenemedi');
                 return response.json();
             }) : Promise.resolve([]));
         source.then(function (items) {
-            if (!Array.isArray(items)) return;
-            window.OTSInstagramVideos.setVideos(items);
+            if (!Array.isArray(items) || window.OTSInstagramVideos !== api) return;
+            if (replacing) {
+                var previousStyle = document.getElementById(STYLE_ID);
+                if (previousStyle) previousStyle.remove();
+            }
+            render(root, items.map(normalize).filter(Boolean));
         }).catch(function () {
             // Video listesi yüklenemezse sayfanın geri kalanı etkilenmez.
         });
