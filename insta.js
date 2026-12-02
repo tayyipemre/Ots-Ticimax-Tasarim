@@ -56,11 +56,9 @@
             '.ots-instagram-videos__track::-webkit-scrollbar{display:none}',
             '.ots-instagram-videos__card{position:relative;display:block;width:100%;aspect-ratio:9/16;overflow:hidden;border:0;border-radius:17px;background:linear-gradient(145deg,#1e2a57,#090f2d);color:#fff;cursor:pointer;scroll-snap-align:start;text-align:left}',
             '.ots-instagram-videos__poster{display:block;width:100%;height:100%;object-fit:cover}',
-            '.ots-instagram-videos__card:after{content:"";position:absolute;inset:42% 0 0;background:linear-gradient(transparent,rgba(5,10,31,.7));pointer-events:none}',
             '.ots-instagram-videos__play{position:absolute;top:50%;left:50%;z-index:1;display:grid;place-items:center;width:58px;height:58px;border:1px solid rgba(255,255,255,.72);border-radius:50%;background:rgba(12,21,76,.43);backdrop-filter:blur(5px);transform:translate(-50%,-50%);transition:transform .2s,background .2s}',
             '.ots-instagram-videos__play svg{width:22px;height:22px;margin-left:3px;fill:#fff}',
             '.ots-instagram-videos__card:hover .ots-instagram-videos__play{background:rgba(12,21,76,.82);transform:translate(-50%,-50%) scale(1.08)}',
-            '.ots-instagram-videos__card-title{position:absolute;right:18px;bottom:20px;left:18px;z-index:1;color:#fff;font-size:16px;font-weight:600;line-height:1.35}',
             '.ots-instagram-videos__controls{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}',
             '.ots-instagram-videos__arrow{display:grid;place-items:center;width:42px;height:42px;border:1px solid #d9dfea;border-radius:50%;background:#fff;color:#0c154c;cursor:pointer}',
             '.ots-instagram-videos__arrow:hover:not(:disabled){border-color:#0c154c;background:#f5f7fb}',
@@ -74,7 +72,7 @@
             '.ots-instagram-video-modal__close:focus-visible{outline:3px solid #fff;outline-offset:3px}',
             '@media(max-width:1279px){.ots-instagram-videos__track{grid-auto-columns:calc((100% - 2 * var(--ots-video-gap))/3)}}',
             '@media(max-width:900px){.ots-instagram-videos__track{grid-auto-columns:calc((100% - var(--ots-video-gap))/2)}}',
-            '@media(max-width:620px){.ots-instagram-videos{padding:28px 14px 38px}.ots-instagram-videos__head{align-items:start;flex-direction:column;gap:12px}.ots-instagram-videos__track{grid-auto-columns:82%}.ots-instagram-videos__card-title{font-size:15px}.ots-instagram-videos__controls{margin-top:14px}}',
+            '@media(max-width:620px){.ots-instagram-videos{padding:28px 14px 38px}.ots-instagram-videos__head{align-items:start;flex-direction:column;gap:12px}.ots-instagram-videos__track{grid-auto-columns:82%}.ots-instagram-videos__controls{margin-top:14px}}',
             '@media(prefers-reduced-motion:reduce){.ots-instagram-videos__play{transition:none}}'
         ].join('\n');
         document.head.appendChild(style);
@@ -165,14 +163,13 @@
                 var poster = el('img', 'ots-instagram-videos__poster');
                 poster.src = item.poster;
                 poster.alt = '';
-                poster.loading = index < 3 ? 'eager' : 'lazy';
+                poster.loading = index < 5 ? 'eager' : 'lazy';
                 card.appendChild(poster);
             }
             var play = el('span', 'ots-instagram-videos__play');
             play.setAttribute('aria-hidden', 'true');
             play.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 3.5 21 12 6 20.5z"/></svg>';
             card.appendChild(play);
-            card.appendChild(el('span', 'ots-instagram-videos__card-title', item.title));
             card.addEventListener('click', function () { openVideo(item, card); });
             track.appendChild(card);
         });
