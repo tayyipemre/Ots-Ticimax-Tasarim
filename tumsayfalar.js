@@ -5604,6 +5604,46 @@ window.__otsCartHooksV1 = window.__otsCartHooksV1 || (function () {
     else init();
 }());
 
+/* ------------------------------------------------------------------------
+ * ORTAK ÜRÜN KARTI GÖZLEMCİSİ (Bölüm 13, 14 ve 15)
+ *
+ * Ürün kartlarını işleyen bölümler ayrı ayrı body gözlemcisi kurmak yerine
+ * tek bir gözlemciye abone olur. Her abone kendi ilgilendiği değişikliği
+ * seçer ve kendi işini bir sonraki çizim karesine (rAF) erteler.
+ * ---------------------------------------------------------------------- */
+window.__otsCardWatcherV1 = window.__otsCardWatcherV1 || (function () {
+    'use strict';
+
+    var subscribers = [];
+    var observer = null;
+
+    function start() {
+        if (observer || !window.MutationObserver || !document.body) return;
+        observer = new MutationObserver(function (records) {
+            for (var i = 0; i < subscribers.length; i += 1) {
+                if (records.some(subscribers[i].isRelevant)) subscribers[i].onChange();
+            }
+        });
+        observer.observe(document.body, {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: ['class', 'style']
+        });
+    }
+
+    function subscribe(isRelevant, onChange) {
+        subscribers.push({ isRelevant: isRelevant, onChange: onChange });
+        if (document.body) {
+            start();
+        } else {
+            document.addEventListener('DOMContentLoaded', start, { once: true });
+        }
+    }
+
+    return { subscribe: subscribe };
+}());
+
 /* ========================================================================
  * BÖLÜM 13: ANA SAYFA ÜRÜN VİTRİNİ
  *
@@ -5741,28 +5781,22 @@ window.__otsCartHooksV1 = window.__otsCartHooksV1 || (function () {
         })(refresh);
     }
 
+    function isRelevant(record) {
+        if (record.type !== 'childList') return false;
+        var target = record.target;
+        if (target && target.matches && target.matches('.ProductList')) return true;
+
+        return Array.prototype.some.call(record.addedNodes, function (node) {
+            return node && node.nodeType === 1 && (
+                (node.matches && node.matches('.ProductList, .productItem')) ||
+                (node.querySelector && node.querySelector('.ProductList, .productItem'))
+            );
+        });
+    }
+
     function init() {
         refresh();
-
-        if (window.MutationObserver && document.body) {
-            new MutationObserver(function (records) {
-                var relevant = records.some(function (record) {
-                    var target = record.target;
-                    if (target && target.matches && target.matches('.ProductList')) return true;
-
-                    return Array.prototype.some.call(record.addedNodes, function (node) {
-                        return node && node.nodeType === 1 && (
-                            (node.matches && node.matches('.ProductList, .productItem')) ||
-                            (node.querySelector && node.querySelector('.ProductList, .productItem'))
-                        );
-                    });
-                });
-                if (relevant) queueRefresh();
-            }).observe(document.body, {
-                childList: true,
-                subtree: true
-            });
-        }
+        window.__otsCardWatcherV1.subscribe(isRelevant, queueRefresh);
     }
 
     window.otsVitrinModRefresh = queueRefresh;
@@ -5945,22 +5979,20 @@ window.__otsCartHooksV1 = window.__otsCartHooksV1 || (function () {
         });
     }
 
-    function observeProductList() {
-        if (!window.MutationObserver || !document.body) return;
+    // Bölüm 15 vitrin kartları rozeti buradan alır; tek tasarım, tek kod.
+    window.otsRevealCargoIcons = revealCargoIcons;
 
-        var observer = new MutationObserver(function (records) {
-            var hasRelevantChange = records.some(function (record) {
-                return Array.prototype.some.call(record.addedNodes, function (node) {
-                    if (!node || node.nodeType !== 1) return false;
-                    return (node.matches && node.matches('.cargoIcon, .productStokKodu, .productItem, .ProductList')) ||
-                        (node.querySelector && node.querySelector('.cargoIcon, .productStokKodu'));
-                });
-            });
-
-            if (hasRelevantChange) scheduleRefresh();
+    function isRelevant(record) {
+        if (record.type !== 'childList') return false;
+        return Array.prototype.some.call(record.addedNodes, function (node) {
+            if (!node || node.nodeType !== 1) return false;
+            return (node.matches && node.matches('.cargoIcon, .productStokKodu, .productItem, .ProductList')) ||
+                (node.querySelector && node.querySelector('.cargoIcon, .productStokKodu'));
         });
+    }
 
-        observer.observe(document.body, { childList: true, subtree: true });
+    function observeProductList() {
+        window.__otsCardWatcherV1.subscribe(isRelevant, scheduleRefresh);
     }
 
     function init() {
@@ -6090,67 +6122,7 @@ window.__otsCartHooksV1 = window.__otsCartHooksV1 || (function () {
                 line-height: 1.4 !important;
             }
 
-            body.ots-home-showcase-cart .productItem .productStokKodu {
-                display: flex !important;
-                align-items: center !important;
-                flex-wrap: wrap !important;
-                gap: 5px !important;
-                width: 100% !important;
-                min-height: 20px !important;
-                overflow: visible !important;
-            }
-
-            body.ots-home-showcase-cart .productItem .productStokKodu > .cargoIcon.ots-cargo-icon-visible {
-                box-sizing: border-box !important;
-                position: static !important;
-                display: inline-flex !important;
-                align-items: center !important;
-                gap: 5px !important;
-                flex: 0 0 auto !important;
-                float: none !important;
-                width: auto !important;
-                height: 20px !important;
-                min-height: 20px !important;
-                margin: 0 0 0 auto !important;
-                padding: 3px 6px !important;
-                overflow: hidden !important;
-                color: #21633c !important;
-                font-family: inherit !important;
-                font-size: 8px !important;
-                font-weight: 650 !important;
-                line-height: 1 !important;
-                text-indent: 0 !important;
-                white-space: nowrap !important;
-                visibility: visible !important;
-                opacity: 1 !important;
-                transform: none !important;
-                border: 1px solid #add9bd !important;
-                border-radius: 5px !important;
-                background: #e8f6ed !important;
-                box-shadow: 0 2px 7px rgba(30,105,61,.1) !important;
-                pointer-events: none !important;
-            }
-
-            body.ots-home-showcase-cart .productItem .productStokKodu > .cargoIcon.ots-cargo-icon-visible::before,
-            body.ots-home-showcase-cart .productItem .productStokKodu > .cargoIcon.ots-cargo-icon-visible::after {
-                content: none !important;
-                display: none !important;
-            }
-
-            body.ots-home-showcase-cart .productItem .cargoIcon .ots-cargo-icon-svg {
-                display: inline-flex !important;
-                align-items: center !important;
-                justify-content: center !important;
-                width: 12px !important;
-                height: 12px !important;
-                color: #287647 !important;
-            }
-
-            body.ots-home-showcase-cart .productItem .cargoIcon .ots-cargo-icon-svg svg {
-                display: block !important;
-                width: 12px !important;
-                height: 12px !important;
-            }
+            /* Ücretsiz kargo rozetinin ortak görünümü Bölüm 14'tedir. */
 
             body.ots-home-showcase-cart .productItem.StokYok .productImage img {
                 filter: grayscale(1) saturate(0) !important;
@@ -6974,30 +6946,8 @@ window.__otsCartHooksV1 = window.__otsCartHooksV1 || (function () {
     }
 
     function prepareCargoBadge(card) {
-        var cargo = card.querySelector('.cargoIcon');
-        var codeLine = card.querySelector('.productStokKodu');
-        if (!cargo || !codeLine) return;
-
-        // Satır sonunda zaten bir kargo ikonu varsa taşınmaz (iki ikonlu kartta döngüyü önler).
-        if (cargo.parentElement !== codeLine || !codeLine.lastElementChild.matches('.cargoIcon')) {
-            codeLine.appendChild(cargo);
-        }
-        cargo.classList.add('ots-cargo-icon-visible');
-        cargo.removeAttribute('style');
-        cargo.setAttribute('aria-label', 'Ücretsiz Kargo');
-
-        if (!cargo.querySelector('.ots-cargo-icon-svg')) {
-            cargo.insertAdjacentHTML(
-                'afterbegin',
-                '<span class="ots-cargo-icon-svg" aria-hidden="true">' +
-                '<svg viewBox="0 0 24 24" fill="none">' +
-                '<path d="M3.5 6.5h10v9h-10zM13.5 9h3.2l3.8 4v2.5h-7z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>' +
-                '<circle cx="7" cy="17.5" r="1.8" stroke="currentColor" stroke-width="1.6"/>' +
-                '<circle cx="17" cy="17.5" r="1.8" stroke="currentColor" stroke-width="1.6"/>' +
-                '</svg>' +
-                '</span>'
-            );
-        }
+        // Rozet tek kaynaktan (Bölüm 14) yönetilir.
+        if (window.otsRevealCargoIcons) window.otsRevealCargoIcons(card);
     }
 
     function prepareUnitPrice(card) {
@@ -7135,22 +7085,18 @@ window.__otsCartHooksV1 = window.__otsCartHooksV1 || (function () {
         });
     }
 
+    function isRelevant(record) {
+        if (record.type === 'attributes') return record.target.matches && record.target.matches('.productItemVariantDetail');
+        return Array.prototype.some.call(record.addedNodes, function (node) {
+            if (!node || node.nodeType !== 1) return false;
+            return (node.matches && node.matches('.productItem, .productItemVariantDetail, .owl-item')) ||
+                (node.querySelector && node.querySelector('.productItem, .productItemVariantDetail'));
+        });
+    }
+
     function init() {
         refresh();
-
-        if (window.MutationObserver && document.body) {
-            new MutationObserver(function (records) {
-                var relevant = records.some(function (record) {
-                    if (record.type === 'attributes') return record.target.matches && record.target.matches('.productItemVariantDetail');
-                    return Array.prototype.some.call(record.addedNodes, function (node) {
-                        if (!node || node.nodeType !== 1) return false;
-                        return (node.matches && node.matches('.productItem, .productItemVariantDetail, .owl-item')) ||
-                            (node.querySelector && node.querySelector('.productItem, .productItemVariantDetail'));
-                    });
-                });
-                if (relevant) scheduleRefresh();
-            }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
-        }
+        window.__otsCardWatcherV1.subscribe(isRelevant, scheduleRefresh);
     }
 
     window.otsHomeShowcaseCartRefresh = scheduleRefresh;
