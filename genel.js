@@ -59,6 +59,71 @@ window.__otsLinksV1 = window.__otsLinksV1 || (function () {
     };
 }());
 
+/* ------------------------------------------------------------------------
+ * ÜYELİK SAYFALARI ORTAK YARDIMCILARI
+ *
+ * Giriş (Bölüm 1), kayıt (Bölüm 2), şifre (Bölüm 3) ve iletişim (Bölüm 4)
+ * sayfalarının birlikte kullandığı parçalar. Yalnızca genel.js içindedir.
+ *
+ * noiseImage   : görsel panelin üstündeki ince doku (CSS background-image).
+ * figureBody / figureHalo : giriş ve iletişim çizimindeki ortak çizgiler.
+ * setInputAttributes({ id: 'placeholder' | { attr: değer } })
+ * setButtonText(button, text): Ticimax buton metnini kendi dil dosyasıyla
+ *     geç doldurabildiği için metin hemen ve 800 ms sonra yeniden yazılır.
+ * onReady(fn): DOM hazır olduğunda bir kez çalıştırır.
+ * ---------------------------------------------------------------------- */
+window.__otsAccountKitV1 = window.__otsAccountKitV1 || (function () {
+    'use strict';
+
+    function setInputAttributes(map) {
+        Object.keys(map).forEach(function (id) {
+            var input = document.getElementById(id);
+            if (!input) return;
+            var settings = typeof map[id] === 'string' ? { placeholder: map[id] } : map[id];
+            Object.keys(settings).forEach(function (attribute) {
+                input.setAttribute(attribute, settings[attribute]);
+            });
+        });
+    }
+
+    function setButtonText(button, text) {
+        if (!button) return;
+        var apply = function () {
+            if (button.tagName === 'INPUT') {
+                button.value = text;
+                return;
+            }
+            var label = button.querySelector('span');
+            if (label) label.textContent = text;
+            else button.textContent = text;
+        };
+        apply();
+        window.setTimeout(apply, 800);
+    }
+
+    function onReady(fn) {
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn);
+        else fn();
+    }
+
+    return {
+        noiseImage: 'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 180 180\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'n\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'.85\' numOctaves=\'3\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23n)\' opacity=\'.45\'/%3E%3C/svg%3E")',
+        figureBody: [
+            '<path d="M336 40c-31 10-51 43-48 76 2 21 14 43 33 54-7 24-26 43-46 57-23 17-51 30-66 55-17 29-14 66-10 100 4 38 7 79-10 113-11 23-31 42-54 53" stroke="currentColor" stroke-width="1.3"/>',
+            '<path d="M348 45c23 14 33 44 29 70-4 27-20 51-42 67 24 2 50 13 68 30 30 29 36 75 37 117 1 59-7 118 12 174 8 24 21 47 40 64" stroke="currentColor" stroke-width="1.3"/>',
+            '<path d="M279 221c-7 52-2 114 4 165 8 66 19 131 18 197M399 210c-18 39-31 81-38 123-13 80-7 163 10 242" stroke="currentColor" stroke-width="1.1"/>',
+            '<path d="M241 253c34 22 69 34 110 37 33 2 65-4 92-18M207 342c40 22 83 33 128 34 38 1 75-5 108-19" stroke="currentColor" stroke-width=".8" opacity=".55"/>'
+        ].join(''),
+        figureHalo: [
+            '<circle cx="467" cy="140" r="83" stroke="currentColor" stroke-width=".8" opacity=".18"/>',
+            '<circle cx="467" cy="140" r="112" stroke="currentColor" stroke-width=".8" opacity=".11"/>'
+        ].join(''),
+        setInputAttributes: setInputAttributes,
+        setButtonText: setButtonText,
+        onReady: onReady
+    };
+}());
+
 /* ========================================================================
  * BÖLÜM 1: ÜYE GİRİŞİ SAYFASI
  *
@@ -169,7 +234,7 @@ window.__otsLinksV1 = window.__otsLinksV1 || (function () {
                 inset: 0;
                 pointer-events: none;
                 opacity: .14;
-                background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.45'/%3E%3C/svg%3E");
+                background-image: ${window.__otsAccountKitV1.noiseImage};
                 mix-blend-mode: soft-light;
             }
 
@@ -687,13 +752,9 @@ window.__otsLinksV1 = window.__otsLinksV1 || (function () {
                 <div class="ots-login-visual" aria-hidden="true">
                     <div class="ots-visual-top">ÖTS / 1980'den beri</div>
                     <svg class="ots-fashion-art" viewBox="0 0 560 620" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M336 40c-31 10-51 43-48 76 2 21 14 43 33 54-7 24-26 43-46 57-23 17-51 30-66 55-17 29-14 66-10 100 4 38 7 79-10 113-11 23-31 42-54 53" stroke="currentColor" stroke-width="1.3"/>
-                        <path d="M348 45c23 14 33 44 29 70-4 27-20 51-42 67 24 2 50 13 68 30 30 29 36 75 37 117 1 59-7 118 12 174 8 24 21 47 40 64" stroke="currentColor" stroke-width="1.3"/>
-                        <path d="M279 221c-7 52-2 114 4 165 8 66 19 131 18 197M399 210c-18 39-31 81-38 123-13 80-7 163 10 242" stroke="currentColor" stroke-width="1.1"/>
-                        <path d="M241 253c34 22 69 34 110 37 33 2 65-4 92-18M207 342c40 22 83 33 128 34 38 1 75-5 108-19" stroke="currentColor" stroke-width=".8" opacity=".55"/>
+                        ${window.__otsAccountKitV1.figureBody}
                         <path d="M323 171c12 7 24 8 37 2M317 83c17-10 35-9 50 3M352 91c0 12 2 22 8 32-5 4-10 6-16 5" stroke="currentColor" stroke-width="1"/>
-                        <circle cx="467" cy="140" r="83" stroke="currentColor" stroke-width=".8" opacity=".18"/>
-                        <circle cx="467" cy="140" r="112" stroke="currentColor" stroke-width=".8" opacity=".11"/>
+                        ${window.__otsAccountKitV1.figureHalo}
                         <path d="M85 476c76-44 142-40 198 12M84 498c74-34 141-27 199 22" stroke="currentColor" stroke-width=".8" opacity=".23"/>
                     </svg>
                     <div class="ots-visual-copy">
@@ -716,18 +777,11 @@ window.__otsLinksV1 = window.__otsLinksV1 || (function () {
 
         var email = document.getElementById('txtUyeGirisEmail');
         var password = document.getElementById('txtUyeGirisPassword');
-        var loginButton = shell.querySelector('.newUserLoginBtn');
-        if (email) email.setAttribute('placeholder', 'ornek@eposta.com');
-        if (password) password.setAttribute('placeholder', '••••••••');
-        if (loginButton) {
-            var normalizeLoginButton = function () {
-                var buttonText = loginButton.querySelector('span');
-                if (buttonText) buttonText.textContent = 'GİRİŞ YAP';
-                else loginButton.textContent = 'GİRİŞ YAP';
-            };
-            normalizeLoginButton();
-            window.setTimeout(normalizeLoginButton, 800);
-        }
+        window.__otsAccountKitV1.setInputAttributes({
+            txtUyeGirisEmail: 'ornek@eposta.com',
+            txtUyeGirisPassword: '••••••••'
+        });
+        window.__otsAccountKitV1.setButtonText(shell.querySelector('.newUserLoginBtn'), 'GİRİŞ YAP');
 
         // --- Üyeliksiz devam butonu ---
         // Açıklama satırı eklenir; bağlantı klavyeyle de kullanılabilir hale getirilir.
@@ -758,11 +812,7 @@ window.__otsLinksV1 = window.__otsLinksV1 || (function () {
         });
     }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', modernizeLogin);
-    } else {
-        modernizeLogin();
-    }
+    window.__otsAccountKitV1.onReady(modernizeLogin);
 }());
 
 /* ========================================================================
@@ -855,7 +905,7 @@ window.__otsLinksV1 = window.__otsLinksV1 || (function () {
                 inset: 0;
                 opacity: .14;
                 pointer-events: none;
-                background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.45'/%3E%3C/svg%3E");
+                background-image: ${window.__otsAccountKitV1.noiseImage};
                 mix-blend-mode: soft-light;
             }
 
@@ -1353,17 +1403,12 @@ window.__otsLinksV1 = window.__otsLinksV1 || (function () {
         source.parentNode.insertBefore(shell, source);
         document.getElementById('otsRegisterFormSlot').appendChild(source);
 
-        var placeholders = {
+        window.__otsAccountKitV1.setInputAttributes({
             txtAd: 'Adın',
             txtSoyAd: 'Soyadın',
             txtMailAdres: 'ornek@eposta.com',
             txtSifre: 'En az 6 karakter',
             txtCepTelefon: '5XX XXX XX XX'
-        };
-
-        Object.keys(placeholders).forEach(function (id) {
-            var input = document.getElementById(id);
-            if (input) input.setAttribute('placeholder', placeholders[id]);
         });
 
         var phoneInput = document.getElementById('txtCepTelefon');
@@ -1371,16 +1416,7 @@ window.__otsLinksV1 = window.__otsLinksV1 || (function () {
             phoneInput.closest('.newUserWrapper').classList.add('ots-register-phone-wrapper');
         }
 
-        var saveButton = document.getElementById('btnSave');
-        if (saveButton) {
-            // Buton <input> ise metin value'da, <a>/<button> ise içerikte durur.
-            var normalizeSaveButton = function () {
-                if (saveButton.tagName === 'INPUT') saveButton.value = 'ÜYE OL';
-                else saveButton.textContent = 'ÜYE OL';
-            };
-            normalizeSaveButton();
-            window.setTimeout(normalizeSaveButton, 800);
-        }
+        window.__otsAccountKitV1.setButtonText(document.getElementById('btnSave'), 'ÜYE OL');
 
         return true;
     }
@@ -1416,11 +1452,7 @@ window.__otsLinksV1 = window.__otsLinksV1 || (function () {
         });
     }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initializeRegisterModernizer);
-    } else {
-        initializeRegisterModernizer();
-    }
+    window.__otsAccountKitV1.onReady(initializeRegisterModernizer);
 }());
 
 /* ========================================================================
@@ -1738,6 +1770,44 @@ window.__otsLinksV1 = window.__otsLinksV1 || (function () {
             #${RESET_SHELL_ID} #divSifremiUnuttum .alert-danger.displayNone,
             #${RESET_SHELL_ID} #divSifremiUnuttum .validateField.displayNone {
                 display: none !important;
+            }
+
+            /* Ticimax'ın kapattığı alanlar (ör. telefonla sıfırlama kapalıyken
+               Telefon kutusu) yukarıdaki display:block kuralına rağmen gizli kalır. */
+            #${RESET_SHELL_ID} #divSifremiUnuttum .newUserWrapper.displayNone {
+                display: none !important;
+            }
+
+            /* Sayfa başlığı zaten panelde var; Ticimax'ın tekrar eden başlığı gizlenir. */
+            #${RESET_SHELL_ID} #divSifremiUnuttum .sifremiUnuttumTitle {
+                display: none !important;
+            }
+
+            /* Alan etiketleri giriş sayfasındaki gibi kutunun içinde, sol üstte durur. */
+            #${RESET_SHELL_ID} #divSifremiUnuttum .newUserWrapper,
+            #${RESET_SHELL_ID} #divSifremiUnuttum .CaptchaDiv {
+                position: relative !important;
+            }
+
+            #${RESET_SHELL_ID} #divSifremiUnuttum .newUserWrapper .textbox,
+            #${RESET_SHELL_ID} #divSifremiUnuttum .CaptchaDiv .textbox {
+                padding: 22px 16px 8px !important;
+            }
+
+            #${RESET_SHELL_ID} #divSifremiUnuttum .placeholderLabel {
+                position: absolute !important;
+                z-index: 1;
+                top: 9px !important;
+                left: 17px !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                color: #77756f !important;
+                font: 500 10px 'DM Sans', Arial, sans-serif !important;
+                line-height: 1 !important;
+                letter-spacing: .035em;
+                pointer-events: none;
+                transform: none !important;
+                background: transparent !important;
             }
 
             .ots-password-login {
@@ -2127,11 +2197,7 @@ window.__otsLinksV1 = window.__otsLinksV1 || (function () {
         observe();
     }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
-    } else {
-        init();
-    }
+    window.__otsAccountKitV1.onReady(init);
 }());
 
 /* ========================================================================
@@ -2223,7 +2289,7 @@ window.__otsLinksV1 = window.__otsLinksV1 || (function () {
                 inset: 0;
                 opacity: .14;
                 pointer-events: none;
-                background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.45'/%3E%3C/svg%3E");
+                background-image: ${window.__otsAccountKitV1.noiseImage};
                 mix-blend-mode: soft-light;
             }
 
@@ -2603,11 +2669,8 @@ window.__otsLinksV1 = window.__otsLinksV1 || (function () {
                 <aside class="ots-contact-visual">
                     <div class="ots-contact-kicker">ÖTS / Bize ulaşın</div>
                     <svg class="ots-contact-art" viewBox="0 0 560 620" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                        <path d="M336 40c-31 10-51 43-48 76 2 21 14 43 33 54-7 24-26 43-46 57-23 17-51 30-66 55-17 29-14 66-10 100 4 38 7 79-10 113-11 23-31 42-54 53" stroke="currentColor" stroke-width="1.3"/>
-                        <path d="M348 45c23 14 33 44 29 70-4 27-20 51-42 67 24 2 50 13 68 30 30 29 36 75 37 117 1 59-7 118 12 174 8 24 21 47 40 64" stroke="currentColor" stroke-width="1.3"/>
-                        <path d="M279 221c-7 52-2 114 4 165 8 66 19 131 18 197M399 210c-18 39-31 81-38 123-13 80-7 163 10 242" stroke="currentColor" stroke-width="1.1"/>
-                        <path d="M241 253c34 22 69 34 110 37 33 2 65-4 92-18M207 342c40 22 83 33 128 34 38 1 75-5 108-19" stroke="currentColor" stroke-width=".8" opacity=".55"/>
-                        <circle cx="467" cy="140" r="83" stroke="currentColor" stroke-width=".8" opacity=".18"/><circle cx="467" cy="140" r="112" stroke="currentColor" stroke-width=".8" opacity=".11"/>
+                        ${window.__otsAccountKitV1.figureBody}
+                        ${window.__otsAccountKitV1.figureHalo}
                         <path d="M80 115h125v82H80zM80 115l62 50 63-50" stroke="currentColor" stroke-width="1" opacity=".28"/>
                     </svg>
                     <div class="ots-contact-copy"><h2>Bir mesaj kadar yakınız.</h2><p>Soruların, önerilerin ve ihtiyaç duyduğun her konuda seni dinliyoruz.</p></div>
@@ -2710,29 +2773,14 @@ window.__otsLinksV1 = window.__otsLinksV1 || (function () {
             document.getElementById('otsContactBankSlot').remove();
         }
 
-        var fields = {
+        window.__otsAccountKitV1.setInputAttributes({
             txtbxAdSoyad: { placeholder: 'Adın ve soyadın', autocomplete: 'name' },
             txtbxTelefon: { placeholder: '5XX XXX XX XX', autocomplete: 'tel', inputmode: 'tel' },
             txtbxMail: { placeholder: 'ornek@eposta.com', autocomplete: 'email', inputmode: 'email' },
             txtbxMesaj: { placeholder: 'Sana nasıl yardımcı olabiliriz?' },
             txtGuvenlikKodu: { placeholder: 'Güvenlik kodunu yaz', autocomplete: 'off' }
-        };
-        Object.keys(fields).forEach(function (id) {
-            var input = document.getElementById(id);
-            if (!input) return;
-            var settings = fields[id];
-            Object.keys(settings).forEach(function (attribute) { input.setAttribute(attribute, settings[attribute]); });
         });
-
-        var submit = document.getElementById('mainHolder_Iletisim_btnGonder');
-        if (submit) {
-            var normalizeSubmit = function () {
-                if (submit.tagName === 'INPUT') submit.value = 'GÖNDER';
-                else submit.textContent = 'GÖNDER';
-            };
-            normalizeSubmit();
-            window.setTimeout(normalizeSubmit, 800);
-        }
+        window.__otsAccountKitV1.setButtonText(document.getElementById('mainHolder_Iletisim_btnGonder'), 'GÖNDER');
 
         var captcha = document.getElementById('imgTicimaxCaptcha');
         if (captcha && (!captcha.getAttribute('src') || captcha.getAttribute('src') === '#') && window.mem && window.mem.init) {
@@ -2740,8 +2788,7 @@ window.__otsLinksV1 = window.__otsLinksV1 || (function () {
         }
     }
 
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', modernizeContact);
-    else modernizeContact();
+    window.__otsAccountKitV1.onReady(modernizeContact);
 }());
 
 /* ========================================================================
