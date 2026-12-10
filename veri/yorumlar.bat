@@ -28,6 +28,8 @@ if not "%RESULT%"=="0" (
 
 echo.
 echo BASARILI: yorumlar.json guncellendi.
+echo Simdi veri\yorumlar.json dosyasini GitHub'a gonderin (commit + push).
+echo Site yeni yorumlari birkac dakika icinde gosterir.
 
 :finish
 echo.

@@ -5947,7 +5947,7 @@ body.ots-detail-enhanced .ots-detail-toast.is-visible { opacity:1; transform:tra
 
     var ROOT_ID = 'otsPdpTrendyolReviews';
     var STYLE_ID = 'otsPdpTrendyolReviewsStyle';
-    var DATA_URL = 'https://ornekler.com.tr/js/ots/sayfalar/yorumlar.json';
+    var DATA_URL = 'https://cdn.jsdelivr.net/gh/tayyipemre/Ots-Ticimax-Tasarim@master/veri/yorumlar.json';
     var SCRIPT_URL = document.currentScript && document.currentScript.getAttribute('data-reviews-url');
     var PAGE_SIZE = 4;
 

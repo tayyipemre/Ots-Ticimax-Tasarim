@@ -1,5 +1,6 @@
 # ÖTS İÇ GİYİM - jsDelivr önbellek temizleme
-# master'a her push'ta değişen .js dosyalarının jsDelivr @master önbelleğini temizler.
+# master'a her push'ta değişen .js dosyalarının ve veri/ altındaki .json dosyalarının
+# jsDelivr @master önbelleğini temizler.
 # Sitedeki <script src=".../Ots-Ticimax-Tasarim@master/<ad>.min.js"> etiketleri böylece dakikalar içinde yeni kodu alır.
 name: jsDelivr purge
 
@@ -26,9 +27,9 @@ jobs:
           if [ "${{ github.event_name }}" = "push" ] && [ -n "$BEFORE" ] \
              && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] \
              && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            FILES=$(git diff --name-only "$BEFORE" HEAD -- '*.js')
+            FILES=$(git diff --name-only "$BEFORE" HEAD -- '*.js' 'veri/*.json')
           else
-            FILES=$(git ls-files '*.js')
+            FILES=$(git ls-files '*.js' 'veri/*.json')
           fi
           echo "$FILES"
           { echo "list<<EOF"; echo "$FILES"; echo "EOF"; } >> "$GITHUB_OUTPUT"
@@ -39,8 +40,11 @@ jobs:
           BASE="https://purge.jsdelivr.net/gh/${{ github.repository }}@master"
           while IFS= read -r f; do
             [ -z "$f" ] && continue
-            min="${f%.js}.min.js"
-            for p in "$f" "$min"; do
+            case "$f" in
+              *.js) paths="$f ${f%.js}.min.js" ;;
+              *) paths="$f" ;;
+            esac
+            for p in $paths; do
               echo "Purge: $p"
               curl -fsS --retry 3 --retry-delay 5 "$BASE/$p" | head -c 300; echo
             done

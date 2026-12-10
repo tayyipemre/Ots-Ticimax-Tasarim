@@ -21,7 +21,7 @@
 
     var ROOT_ID = 'otsCustomerReviews';
     var STYLE_ID = 'otsCustomerReviewsStyles';
-    var API_URL = 'https://ornekler.com.tr/js/ots/sayfalar/yorumlar.json';
+    var API_URL = 'https://cdn.jsdelivr.net/gh/tayyipemre/Ots-Ticimax-Tasarim@master/veri/yorumlar.json';
     var AUTOPLAY_MS = 5200;
 
     var state = {

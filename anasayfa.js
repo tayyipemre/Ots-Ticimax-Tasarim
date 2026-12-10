@@ -45,9 +45,9 @@ window.__otsAnasayfaLoaded = true;
     var SELECTOR = '.ots-instagram-videos';
     var STYLE_ID = 'otsInstagramVideosStyle';
     var HIGHLIGHT_URL = 'https://www.instagram.com/stories/highlights/17994209442115512/';
-    // Commit'e sabitlenmiş adres: liste değişince veri/instagram.json güncellenir,
-    // commit edilir ve buradaki commit kodu yenisiyle değiştirilir.
-    var MANIFEST_URL = 'https://cdn.jsdelivr.net/gh/tayyipemre/Ots-Ticimax-Tasarim@57313bf/veri/instagram.json';
+    // Liste veri/instagram.json'dadır; master'a gönderildiğinde purge Action'ı
+    // jsDelivr önbelleğini temizler, yeni liste dakikalar içinde yayına girer.
+    var MANIFEST_URL = 'https://cdn.jsdelivr.net/gh/tayyipemre/Ots-Ticimax-Tasarim@master/veri/instagram.json';
     var cleanupArrows = null;
 
     function el(tag, className, text) {
@@ -320,7 +320,7 @@ window.__otsAnasayfaLoaded = true;
 
     var SELECTOR = '.customer-comments';
     var STYLE_ID = 'ots-home-reviews-style';
-    var DEFAULT_URL = 'https://ornekler.com.tr/js/ots/sayfalar/yorumlar.json';
+    var DEFAULT_URL = 'https://cdn.jsdelivr.net/gh/tayyipemre/Ots-Ticimax-Tasarim@master/veri/yorumlar.json';
     var INITIAL_SIZE = 15;
     var LOAD_SIZE = 10;
     var state = {
