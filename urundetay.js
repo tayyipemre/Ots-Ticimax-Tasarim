@@ -135,6 +135,48 @@ window.__otsPriceKitV1 = window.__otsPriceKitV1 || (function () {
     };
 }());
 
+/* ------------------------------------------------------------------------
+ * ORTAK BAĞLANTILAR
+ *
+ * Yazı tipi, WhatsApp/telefon ve logo adresleri tek yerde tutulur. Bu blok
+ * tumsayfalar.js, genel.js ve urundetay.js başında birebir aynıdır; sayfada
+ * ilk yüklenen dosyanın kopyası kullanılır. Bir adresi değiştirirken üç
+ * dosyayı birlikte güncelleyin. (sepet.js ödeme sayfasının kendi başlığıyla
+ * aynı images/logo adresini kullanır; orada ikinci indirme olmasın diye
+ * bilerek ayrı tutulur.)
+ *
+ * ensureFonts(): DM Sans + Manrope bağlantısını sayfaya bir kez ekler; aynı
+ * adres başka bir kod tarafından zaten eklendiyse ikinci kez indirilmez.
+ * ---------------------------------------------------------------------- */
+window.__otsLinksV1 = window.__otsLinksV1 || (function () {
+    'use strict';
+
+    var FONTS_URL = 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=Manrope:wght@400;500;600;700;800;900&display=swap';
+    var WHATSAPP_NUMBER = '902163135687';
+
+    function ensureFonts() {
+        if (document.querySelector('link[href="' + FONTS_URL + '"]')) return;
+        var link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = FONTS_URL;
+        link.setAttribute('data-ots-fonts', 'true');
+        (document.head || document.documentElement).appendChild(link);
+    }
+
+    function whatsappUrl(text) {
+        return 'https://api.whatsapp.com/send?phone=' + WHATSAPP_NUMBER + '&text=' + encodeURIComponent(text || 'Merhaba!');
+    }
+
+    return {
+        fontsUrl: FONTS_URL,
+        ensureFonts: ensureFonts,
+        whatsappUrl: whatsappUrl,
+        phoneHref: 'tel:+' + WHATSAPP_NUMBER,
+        phoneText: '0 (216) 313 56 87',
+        logoUrl: 'https://static.ticimax.cloud/30662/uploads/editoruploads/logo/logo.svg'
+    };
+}());
+
 // ots-urun-detay-trendyol-yorumlari.js gibi yönlendiriciler bu dosyanın
 // sayfada çalıştığını buradan anlar.
 window.__otsUrunDetayLoaded = true;
@@ -2136,7 +2178,7 @@ body #divKargoBedava { display:none!important; }
 
     function getWhatsAppUrl() {
         var message = 'Merhaba, ' + getProductName() + ' hakkında destek almak istiyorum.\n' + window.location.href;
-        return 'https://wa.me/902163135687?text=' + encodeURIComponent(message);
+        return window.__otsLinksV1.whatsappUrl(message);
     }
 
     function createContact() {
@@ -2148,7 +2190,7 @@ body #divKargoBedava { display:none!important; }
             <p class="ots-feedback-contact-description">Form dışında destek almak isterseniz aşağıdaki iletişim kanallarını kullanabilirsiniz.</p>
             <dl class="ots-feedback-details">
                 <dt>Firma Adı</dt><dd>Öts İç Giyim</dd>
-                <dt>Telefon</dt><dd><a href="tel:+902163135687">0 (216) 313 56 87</a></dd>
+                <dt>Telefon</dt><dd><a href="${window.__otsLinksV1.phoneHref}">${window.__otsLinksV1.phoneText}</a></dd>
                 <dt>Adres</dt><dd>Yukarı Dudullu Mah. Kuriş Sk. No: 1/2 Ümraniye / İstanbul</dd>
                 <dt>E-posta</dt><dd><a href="mailto:destek@otsicgiyim.com">destek@otsicgiyim.com</a></dd>
             </dl>

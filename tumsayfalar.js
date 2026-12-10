@@ -205,6 +205,48 @@ window.__otsCartHooksV1 = window.__otsCartHooksV1 || (function () {
     return { on: on, install: install };
 }());
 
+/* ------------------------------------------------------------------------
+ * ORTAK BAĞLANTILAR
+ *
+ * Yazı tipi, WhatsApp/telefon ve logo adresleri tek yerde tutulur. Bu blok
+ * tumsayfalar.js, genel.js ve urundetay.js başında birebir aynıdır; sayfada
+ * ilk yüklenen dosyanın kopyası kullanılır. Bir adresi değiştirirken üç
+ * dosyayı birlikte güncelleyin. (sepet.js ödeme sayfasının kendi başlığıyla
+ * aynı images/logo adresini kullanır; orada ikinci indirme olmasın diye
+ * bilerek ayrı tutulur.)
+ *
+ * ensureFonts(): DM Sans + Manrope bağlantısını sayfaya bir kez ekler; aynı
+ * adres başka bir kod tarafından zaten eklendiyse ikinci kez indirilmez.
+ * ---------------------------------------------------------------------- */
+window.__otsLinksV1 = window.__otsLinksV1 || (function () {
+    'use strict';
+
+    var FONTS_URL = 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=Manrope:wght@400;500;600;700;800;900&display=swap';
+    var WHATSAPP_NUMBER = '902163135687';
+
+    function ensureFonts() {
+        if (document.querySelector('link[href="' + FONTS_URL + '"]')) return;
+        var link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = FONTS_URL;
+        link.setAttribute('data-ots-fonts', 'true');
+        (document.head || document.documentElement).appendChild(link);
+    }
+
+    function whatsappUrl(text) {
+        return 'https://api.whatsapp.com/send?phone=' + WHATSAPP_NUMBER + '&text=' + encodeURIComponent(text || 'Merhaba!');
+    }
+
+    return {
+        fontsUrl: FONTS_URL,
+        ensureFonts: ensureFonts,
+        whatsappUrl: whatsappUrl,
+        phoneHref: 'tel:+' + WHATSAPP_NUMBER,
+        phoneText: '0 (216) 313 56 87',
+        logoUrl: 'https://static.ticimax.cloud/30662/uploads/editoruploads/logo/logo.svg'
+    };
+}());
+
 /* ========================================================================
  * BÖLÜM 1: HEADER MİSAFİR ÜYE MENÜSÜ
  *
@@ -646,13 +688,7 @@ window.__otsCartHooksV1 = window.__otsCartHooksV1 || (function () {
         footer.className = 'ots-footer';
         footer.id = 'customFooterContent';
 
-        if (!document.querySelector('link[data-ots-footer-fonts]')) {
-            var fontLink = document.createElement('link');
-            fontLink.rel = 'stylesheet';
-            fontLink.href = 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=Manrope:wght@400;500;600;700;800;900&display=swap';
-            fontLink.setAttribute('data-ots-footer-fonts', 'true');
-            document.head.appendChild(fontLink);
-        }
+        window.__otsLinksV1.ensureFonts();
 
         var style = document.createElement('style');
         style.id = 'otsModernFooterStyles';
@@ -1073,11 +1109,11 @@ window.__otsCartHooksV1 = window.__otsCartHooksV1 || (function () {
             <div class="ots-footer-main">
                 <section class="ots-footer-brand" aria-label="ÖTS İç Giyim">
                     <a class="ots-footer-logo" href="/" aria-label="ÖTS ana sayfa" target="_blank" rel="noopener">
-                        <img src="https://static.ticimax.cloud/30662/uploads/editoruploads/logo/logo.svg" alt="ÖTS Underwear">
+                        <img src="${window.__otsLinksV1.logoUrl}" alt="ÖTS Underwear">
                     </a>
                     <p class="ots-footer-about">Yarım asrı aşan deneyimimizle kadın, erkek ve çocuk iç giyiminde kalite ve konfor sunuyoruz. ÖTS ve JUST INNER markalarımızla 50’den fazla ülkede faaliyet gösteriyoruz.</p>
                     <nav class="ots-footer-socials" aria-label="Sosyal medya">
-                        <a class="ots-footer-whatsapp" href="https://api.whatsapp.com/send?phone=902163135687&amp;text=Merhaba!" aria-label="WhatsApp" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i></a>
+                        <a class="ots-footer-whatsapp" href="${window.__otsLinksV1.whatsappUrl('Merhaba!')}" aria-label="WhatsApp" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i></a>
                         <a href="https://www.instagram.com/otsunderwear/" aria-label="Instagram" target="_blank" rel="noopener"><i class="fab fa-instagram"></i></a>
                         <a href="https://www.tiktok.com/@otsunderwear/" aria-label="TikTok" target="_blank" rel="noopener"><i class="fab fa-tiktok"></i></a>
                         <a href="https://www.youtube.com/@otsunderwear/" aria-label="YouTube" target="_blank" rel="noopener"><i class="fab fa-youtube"></i></a>
@@ -1181,13 +1217,7 @@ window.__otsCartHooksV1 = window.__otsCartHooksV1 || (function () {
 
         if (!source || !content || document.getElementById('otsOrderShell')) return;
 
-        if (!document.querySelector('link[data-ots-account-fonts]')) {
-            var fontLink = document.createElement('link');
-            fontLink.rel = 'stylesheet';
-            fontLink.href = 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=Manrope:wght@400;500;600;700;800;900&display=swap';
-            fontLink.setAttribute('data-ots-account-fonts', 'true');
-            document.head.appendChild(fontLink);
-        }
+        window.__otsLinksV1.ensureFonts();
 
         var style = document.createElement('style');
         style.id = 'otsModernOrderStyles';
@@ -2226,16 +2256,10 @@ window.__otsCartHooksV1 = window.__otsCartHooksV1 || (function () {
 (function () {
     'use strict';
 
-    var LOGO_URL = 'https://static.ticimax.cloud/30662/uploads/images/logo/logo.svg';
+    var LOGO_URL = window.__otsLinksV1.logoUrl;
 
     function addFonts() {
-        if (document.querySelector('link[data-ots-account-dashboard-fonts]')) return;
-
-        var fontLink = document.createElement('link');
-        fontLink.rel = 'stylesheet';
-        fontLink.href = 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=Manrope:wght@400;500;600;700;800;900&display=swap';
-        fontLink.setAttribute('data-ots-account-dashboard-fonts', 'true');
-        document.head.appendChild(fontLink);
+        window.__otsLinksV1.ensureFonts();
     }
 
     function addStyles() {
@@ -4616,7 +4640,7 @@ window.__otsCartHooksV1 = window.__otsCartHooksV1 || (function () {
     var STYLE_ID = 'otsWhatsappModernStyles';
     var READY_CLASS = 'ots-whatsapp-modern';
     var FALLBACK_ID = 'otsWhatsappModernFallback';
-    var DEFAULT_WHATSAPP_URL = 'https://api.whatsapp.com/send?phone=902163135687&text=Merhaba!';
+    var DEFAULT_WHATSAPP_URL = window.__otsLinksV1.whatsappUrl('Merhaba!');
     var renderTimer = null;
     var lastCleanupAt = 0;
 

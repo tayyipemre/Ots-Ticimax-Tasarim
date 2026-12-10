@@ -41,7 +41,7 @@
             currentDocument = findDocument(detectCurrentId()) || currentDocument;
         }
 
-        if (!document.querySelector('link[data-ots-account-fonts]')) {
+        if (!document.querySelector('link[href="' + 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=Manrope:wght@400;500;600;700;800;900&display=swap' + '"]')) {
             var fontLink = document.createElement('link');
             fontLink.rel = 'stylesheet';
             fontLink.href = 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=Manrope:wght@400;500;600;700;800;900&display=swap';

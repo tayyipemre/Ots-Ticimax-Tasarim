@@ -17,6 +17,48 @@
  *  5. Çerez kullanım bildirimi
  */
 
+/* ------------------------------------------------------------------------
+ * ORTAK BAĞLANTILAR
+ *
+ * Yazı tipi, WhatsApp/telefon ve logo adresleri tek yerde tutulur. Bu blok
+ * tumsayfalar.js, genel.js ve urundetay.js başında birebir aynıdır; sayfada
+ * ilk yüklenen dosyanın kopyası kullanılır. Bir adresi değiştirirken üç
+ * dosyayı birlikte güncelleyin. (sepet.js ödeme sayfasının kendi başlığıyla
+ * aynı images/logo adresini kullanır; orada ikinci indirme olmasın diye
+ * bilerek ayrı tutulur.)
+ *
+ * ensureFonts(): DM Sans + Manrope bağlantısını sayfaya bir kez ekler; aynı
+ * adres başka bir kod tarafından zaten eklendiyse ikinci kez indirilmez.
+ * ---------------------------------------------------------------------- */
+window.__otsLinksV1 = window.__otsLinksV1 || (function () {
+    'use strict';
+
+    var FONTS_URL = 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=Manrope:wght@400;500;600;700;800;900&display=swap';
+    var WHATSAPP_NUMBER = '902163135687';
+
+    function ensureFonts() {
+        if (document.querySelector('link[href="' + FONTS_URL + '"]')) return;
+        var link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = FONTS_URL;
+        link.setAttribute('data-ots-fonts', 'true');
+        (document.head || document.documentElement).appendChild(link);
+    }
+
+    function whatsappUrl(text) {
+        return 'https://api.whatsapp.com/send?phone=' + WHATSAPP_NUMBER + '&text=' + encodeURIComponent(text || 'Merhaba!');
+    }
+
+    return {
+        fontsUrl: FONTS_URL,
+        ensureFonts: ensureFonts,
+        whatsappUrl: whatsappUrl,
+        phoneHref: 'tel:+' + WHATSAPP_NUMBER,
+        phoneText: '0 (216) 313 56 87',
+        logoUrl: 'https://static.ticimax.cloud/30662/uploads/editoruploads/logo/logo.svg'
+    };
+}());
+
 /* ========================================================================
  * BÖLÜM 1: ÜYE GİRİŞİ SAYFASI
  *
@@ -33,10 +75,7 @@
 
         if (!source || !container || document.getElementById('otsLoginShell')) return;
 
-        var fontLink = document.createElement('link');
-        fontLink.rel = 'stylesheet';
-        fontLink.href = 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=Manrope:wght@400;500;600;700;800;900&display=swap';
-        document.head.appendChild(fontLink);
+        window.__otsLinksV1.ensureFonts();
 
         var style = document.createElement('style');
         style.id = 'otsModernLoginStyles';
@@ -743,13 +782,7 @@
         if (document.getElementById('otsRegisterShell')) return true;
         if (!source || !content) return false;
 
-        if (!document.querySelector('link[data-ots-account-fonts]')) {
-            var fontLink = document.createElement('link');
-            fontLink.rel = 'stylesheet';
-            fontLink.href = 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=Manrope:wght@400;500;600;700;800;900&display=swap';
-            fontLink.setAttribute('data-ots-account-fonts', 'true');
-            document.head.appendChild(fontLink);
-        }
+        window.__otsLinksV1.ensureFonts();
 
         var style = document.createElement('style');
         style.id = 'otsModernRegisterStyles';
@@ -1403,20 +1436,13 @@
     var STYLE_ID = 'otsPasswordFlowStyles';
     var RESET_SHELL_ID = 'otsPasswordResetShell';
     var SENT_SHELL_ID = 'otsPasswordSentShell';
-    var FONT_ATTR = 'data-ots-password-flow-fonts';
-    var LOGO_URL = 'https://static.ticimax.cloud/30662/uploads/editoruploads/logo/logo.svg';
+    var LOGO_URL = window.__otsLinksV1.logoUrl;
     var SUCCESS_TEXT = 'Gerekli bilgiler e-posta adresinize gönderildi.';
     var observer = null;
     var retryTimer = null;
 
     function addFonts() {
-        if (document.querySelector('link[' + FONT_ATTR + ']')) return;
-
-        var link = document.createElement('link');
-        link.rel = 'stylesheet';
-        link.href = 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=Manrope:wght@400;500;600;700;800;900&display=swap';
-        link.setAttribute(FONT_ATTR, 'true');
-        document.head.appendChild(link);
+        window.__otsLinksV1.ensureFonts();
     }
 
     function injectStyles() {
@@ -2126,13 +2152,7 @@
 
         if (!content || !contactInfo || !form || document.getElementById('otsContactShell')) return;
 
-        if (!document.querySelector('link[data-ots-account-fonts]')) {
-            var fontLink = document.createElement('link');
-            fontLink.rel = 'stylesheet';
-            fontLink.href = 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=Manrope:wght@400;500;600;700;800;900&display=swap';
-            fontLink.setAttribute('data-ots-account-fonts', 'true');
-            document.head.appendChild(fontLink);
-        }
+        window.__otsLinksV1.ensureFonts();
 
         var style = document.createElement('style');
         style.id = 'otsModernContactStyles';
