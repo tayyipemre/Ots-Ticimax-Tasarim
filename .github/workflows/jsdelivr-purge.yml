@@ -14,13 +14,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 0 # push'tan önceki commit'e kadar geçmiş gerekir
 
       - name: Temizlenecek dosyaları belirle
         id: files
         run: |
-          if [ "${{ github.event_name }}" = "push" ] && git rev-parse HEAD~1 >/dev/null 2>&1; then
-            FILES=$(git diff --name-only HEAD~1 HEAD -- '*.js')
+          # Push'taki tüm commit'ler: önceki uç (before) ile yeni uç arası.
+          # Tek seferde birden çok commit gönderildiğinde de hepsi temizlenir.
+          # before yoksa (yeni dal, force push) tüm dosyalar temizlenir.
+          BEFORE="${{ github.event.before }}"
+          if [ "${{ github.event_name }}" = "push" ] && [ -n "$BEFORE" ] \
+             && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] \
+             && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            FILES=$(git diff --name-only "$BEFORE" HEAD -- '*.js')
           else
             FILES=$(git ls-files '*.js')
           fi
