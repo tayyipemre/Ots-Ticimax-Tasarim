@@ -429,7 +429,7 @@
     'use strict';
 
     var CHECKOUT_PATH = /^\/checkout(?:\/|$)/i;
-    var MODULE_SRC = 'https://cdn.jsdelivr.net/gh/tayyipemre/ots-ticimax@master/sepet.min.js';
+    var MODULE_SRC = 'https://cdn.jsdelivr.net/gh/tayyipemre/Ots-Ticimax-Tasarim@master/sepet.min.js';
     var MODULE_SELECTOR = 'script[data-ots-checkout-module="true"]';
 
     /* Scripti yalnızca bir defa ekler. Dinamik scriptlerde `defer` etkisiz
