@@ -22,7 +22,6 @@
     var ROOT_ID = 'otsCustomerReviews';
     var STYLE_ID = 'otsCustomerReviewsStyles';
     var API_URL = 'https://ornekler.com.tr/js/ots/sayfalar/yorumlar.json';
-    var MIN_RATE = 3;
     var AUTOPLAY_MS = 5200;
 
     var state = {
@@ -52,121 +51,142 @@
         return Array.prototype.slice.call((scope || document).querySelectorAll(selector));
     }
 
-    function cleanText(value) {
-        return String(value || '').replace(/\s+/g, ' ').trim();
+    /* --- ORTAK YORUM KURALLARI ---------------------------------------------
+     * Bu blok ana sayfa (ots-ana-sayfa-yorumlari.js), ürün detayı (urundetay.js
+     * Bölüm 15) ve müşteri yorumları sayfasında (sayfalar/yorumlar.js) birebir
+     * aynıdır. Dosyalar farklı sayfalarda ayrı ayrı yüklendiği için her biri
+     * kendi kopyasını taşır; bir kuralı değiştirirken üç dosyayı birlikte
+     * güncelleyin.
+     *  - 3 yıldız altı ve metinsiz yorumlar gösterilmez.
+     *  - Aynı yorum tekrar gelirse tek kart olur, fotoğrafları birleştirilir.
+     *  - Sıralama: en yeni yorum önce, tarihi okunamayanlar en sonda.
+     *  - Tarih gg.aa.yyyy, isim yoksa "ÖTS müşterisi" gösterilir.
+     *  - Yalnızca https görseller ve bağlantılar kabul edilir.
+     * -------------------------------------------------------------------- */
+    var REVIEW_MIN_RATE = 3;
+    var REVIEW_AUTHOR_FALLBACK = 'ÖTS müşterisi';
+
+    function reviewClean(value) {
+        return String(value == null ? '' : value).replace(/\s+/g, ' ').trim();
     }
 
-    function safeNumber(value) {
-        var number = Number(value);
-        return Number.isFinite(number) ? number : 0;
+    function reviewHttpsUrl(value) {
+        var url = reviewClean(value);
+        return /^https:\/\/[^\s]+$/i.test(url) ? url : '';
     }
 
-    function normalizeUrl(url) {
+    function reviewProductUrl(value) {
+        var url = reviewClean(value);
         if (!url) return '';
-        if (/^https?:\/\//i.test(url)) return url;
+        if (/^[a-z][a-z0-9+.-]*:/i.test(url)) return reviewHttpsUrl(url);
         return 'https://www.trendyol.com' + (url.charAt(0) === '/' ? url : '/' + url);
     }
 
+    function normalizeReview(raw) {
+        raw = raw || {};
+        var product = raw.product || {};
+        var files = [];
+        if (raw.mediaFile) files.push(raw.mediaFile);
+        if (Array.isArray(raw.mediaFiles)) files = files.concat(raw.mediaFiles);
+        var rate = Number(raw.rate != null ? raw.rate : raw.rating);
+        var text = reviewClean(raw.comment || raw.review || raw.text);
+        var author = reviewClean(raw.userFullName || raw.userName || raw.user) || REVIEW_AUTHOR_FALLBACK;
+        var date = reviewClean(raw.date || raw.commentDateISOType);
+        return {
+            id: reviewClean(raw.id || raw.reviewId) || (author + '|' + date + '|' + text),
+            text: text,
+            author: author,
+            date: date,
+            rate: isFinite(rate) ? Math.max(0, Math.min(5, rate)) : 0,
+            productTitle: reviewClean(product.title || raw.productName),
+            productUrl: reviewProductUrl(product.link || product.url || raw.url),
+            images: files.map(function (file) {
+                if (!file || (file.mediaType && file.mediaType !== 'IMAGE')) return null;
+                var original = reviewHttpsUrl(file.url || file.mobileUrl || file.thumbnailUrl);
+                if (!original) return null;
+                return {
+                    original: original,
+                    thumb: reviewHttpsUrl(file.thumbnailUrl || file.mobileUrl) || original,
+                    preview: reviewHttpsUrl(file.mobileUrl || file.thumbnailUrl) || original
+                };
+            }).filter(Boolean)
+        };
+    }
+
+    function reviewDateValue(value) {
+        var match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value || '');
+        return match ? Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : NaN;
+    }
+
+    function compareReviewsNewest(a, b) {
+        var dateA = reviewDateValue(a.date);
+        var dateB = reviewDateValue(b.date);
+        if (!isFinite(dateA)) return isFinite(dateB) ? 1 : 0;
+        if (!isFinite(dateB)) return -1;
+        return dateB - dateA;
+    }
+
+    function prepareReviews(rawList) {
+        var byId = Object.create(null);
+        var list = [];
+        (Array.isArray(rawList) ? rawList : []).forEach(function (raw) {
+            var review = normalizeReview(raw);
+            if (!review.text || review.rate < REVIEW_MIN_RATE) return;
+            var existing = byId[review.id];
+            if (!existing) {
+                byId[review.id] = review;
+                list.push(review);
+                return;
+            }
+            review.images.forEach(function (image) {
+                var known = existing.images.some(function (current) { return current.original === image.original; });
+                if (!known) existing.images.push(image);
+            });
+        });
+        return list.sort(compareReviewsNewest);
+    }
+
+    function formatReviewDate(value) {
+        var match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value || '');
+        return match ? match[3] + '.' + match[2] + '.' + match[1] : reviewClean(value);
+    }
+
+    function appendReviewStars(target, rate, emptyClass) {
+        var filled = Math.max(0, Math.min(5, Math.round(rate)));
+        target.appendChild(document.createTextNode('★'.repeat(filled)));
+        var empty = document.createElement('span');
+        if (emptyClass) empty.className = emptyClass;
+        empty.textContent = '★'.repeat(5 - filled);
+        target.appendChild(empty);
+        return target;
+    }
+    /* --- ORTAK YORUM KURALLARI SONU --- */
+
     function initialLetters(name) {
-        var cleaned = cleanText(name).replace(/\*/g, '').replace(/\/.*/, '');
+        var cleaned = reviewClean(name).replace(/\*/g, '').replace(/\/.*/, '');
         var parts = cleaned.split(' ').filter(Boolean);
         var first = parts[0] ? parts[0].charAt(0) : 'Ö';
         var second = parts[1] ? parts[1].charAt(0) : 'T';
         return (first + second).toLocaleUpperCase('tr-TR');
     }
 
-    function starText(rate) {
-        var count = Math.max(0, Math.min(5, Math.round(safeNumber(rate))));
-        return '★★★★★'.slice(0, count) + '☆☆☆☆☆'.slice(0, 5 - count);
+    function setStars(target, rate) {
+        target.textContent = '';
+        return appendReviewStars(target, rate, 'ots-review-star-empty');
     }
 
-    function imageFromMedia(mediaFile) {
-        if (!mediaFile) return '';
-        return mediaFile.mobileUrl || mediaFile.thumbnailUrl || mediaFile.url || '';
-    }
-
-    function normalizeReview(raw) {
-        var product = raw.product || {};
-        var mediaFiles = [];
-        var review = {
-            reviewId: String(raw.reviewId || raw.id || Math.random()),
-            text: cleanText(raw.comment || raw.review || raw.text),
-            author: cleanText(raw.userName || raw.userFullName || raw.user || 'ÖTS müşterisi'),
-            date: cleanText(raw.date || raw.commentDateISOType || ''),
-            rate: safeNumber(raw.rate || raw.rating),
-            productTitle: cleanText(product.title || raw.productName || ''),
-            productUrl: normalizeUrl(product.link || product.url || raw.url || ''),
-            images: []
-        };
-
-        if (raw.mediaFile) mediaFiles.push(raw.mediaFile);
-        if (Array.isArray(raw.mediaFiles)) mediaFiles = mediaFiles.concat(raw.mediaFiles);
-
-        mediaFiles.forEach(function (mediaFile) {
-            var image = imageFromMedia(mediaFile);
-            if (!image) return;
-
-            review.images.push({
-                url: image,
-                // Işık kutusunda küçük önizleme yerine tam boy görsel kullanılır.
-                full: mediaFile.url || image,
-                alt: review.productTitle || 'Müşteri yorum görseli'
+    function normalizeReviews(rawList) {
+        // Ortak kurallardan geçen yorumlar, bu sayfanın görsel alanlarına çevrilir.
+        return prepareReviews(rawList).map(function (review) {
+            review.images = review.images.map(function (image) {
+                return {
+                    url: image.preview,
+                    // Işık kutusunda küçük önizleme yerine tam boy görsel kullanılır.
+                    full: image.original,
+                    alt: review.productTitle || 'Müşteri yorum görseli'
+                };
             });
-        });
-
-        return review;
-    }
-
-    function collectRawReviews(data) {
-        var list = [];
-
-        if (Array.isArray(data)) list = list.concat(data);
-
-        ['images', 'reviews', 'content', 'items', 'result'].forEach(function (key) {
-            if (Array.isArray(data && data[key])) list = list.concat(data[key]);
-        });
-
-        if (data && data.result && Array.isArray(data.result.images)) {
-            list = list.concat(data.result.images);
-        }
-
-        if (data && data.productReviews && Array.isArray(data.productReviews.content)) {
-            list = list.concat(data.productReviews.content);
-        }
-
-        return list;
-    }
-
-    function normalizeReviews(data) {
-        var grouped = Object.create(null);
-
-        collectRawReviews(data).forEach(function (raw) {
-            var review = normalizeReview(raw || {});
-            if (!review.text || review.rate < MIN_RATE) return;
-
-            if (!grouped[review.reviewId]) {
-                grouped[review.reviewId] = review;
-                return;
-            }
-
-            review.images.forEach(function (image) {
-                var exists = grouped[review.reviewId].images.some(function (current) {
-                    return current.url === image.url;
-                });
-
-                if (!exists) grouped[review.reviewId].images.push(image);
-            });
-        });
-
-        return Object.keys(grouped).map(function (key) {
-            return grouped[key];
-        }).sort(function (a, b) {
-            var dateA = Date.parse(a.date);
-            var dateB = Date.parse(b.date);
-            // Missing or invalid dates follow all dated reviews.
-            if (!Number.isFinite(dateA)) return Number.isFinite(dateB) ? 1 : 0;
-            if (!Number.isFinite(dateB)) return -1;
-            return dateB - dateA;
+            return review;
         });
     }
 
@@ -243,7 +263,8 @@
             '.ots-review-avatar { width: 48px; height: 48px; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; color: #fff; font-size: 13px; font-weight: 900; border-radius: 50%; background: linear-gradient(135deg, var(--ots-review-blue), #2092b2); }',
             '.ots-review-author strong { display: block; color: var(--ots-review-blue); font-size: 14px; font-weight: 850; line-height: 1.2; }',
             '.ots-review-author span { display: block; margin-top: 4px; color: var(--ots-review-ink-soft); font-size: 11px; font-weight: 750; }',
-            '.ots-review-stars { margin-bottom: 7px; color: #1d9bbd; font-size: 14px; letter-spacing: .08em; white-space: nowrap; }',
+            '.ots-review-stars { margin-bottom: 7px; color: #f6a317; font-size: 14px; letter-spacing: .08em; white-space: nowrap; }',
+            '.ots-review-star-empty { color: #d9dde3; }',
             '.ots-review-controls { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 28px; }',
             '.ots-review-arrows { display: flex; gap: 8px; }',
             '.ots-review-arrow { width: 42px; height: 42px; display: inline-flex; align-items: center; justify-content: center; padding: 0; color: var(--ots-review-blue); font-size: 25px; border: 1px solid rgba(12,21,76,.15); border-radius: 999px; background: rgba(255,255,255,.8); cursor: pointer; transition: transform .2s ease, background .2s ease, color .2s ease; }',
@@ -501,12 +522,12 @@
         author.className = 'ots-review-author';
         author.innerHTML = '<strong></strong><span></span>';
         qs('strong', author).textContent = review.author;
-        qs('span', author).textContent = review.date ? 'Trendyol · ' + review.date : 'Trendyol';
+        qs('span', author).textContent = review.date ? 'Trendyol · ' + formatReviewDate(review.date) : 'Trendyol';
 
         var stars = document.createElement('div');
         stars.className = 'ots-review-stars';
-        stars.setAttribute('aria-label', review.rate + ' yıldız');
-        stars.textContent = starText(review.rate);
+        stars.setAttribute('aria-label', '5 üzerinden ' + review.rate + ' yıldız');
+        setStars(stars, review.rate);
 
         foot.appendChild(avatar);
         foot.appendChild(author);
@@ -522,8 +543,8 @@
 
         var stars = document.createElement('div');
         stars.className = 'ots-review-stars';
-        stars.setAttribute('aria-label', review.rate + ' yıldız');
-        stars.textContent = starText(review.rate);
+        stars.setAttribute('aria-label', '5 üzerinden ' + review.rate + ' yıldız');
+        setStars(stars, review.rate);
 
         var product = createProductLink(review, 'ots-review-product');
 
@@ -545,7 +566,7 @@
         author.className = 'ots-review-author';
         author.innerHTML = '<strong></strong><span></span>';
         qs('strong', author).textContent = review.author;
-        qs('span', author).textContent = review.date || 'Doğrulanmış deneyim';
+        qs('span', author).textContent = review.date ? formatReviewDate(review.date) : 'Doğrulanmış deneyim';
 
         var source = document.createElement('span');
         source.className = 'ots-review-source';
@@ -697,8 +718,8 @@
 
         img.src = item.image;
         img.alt = item.alt || 'Yorum görseli';
-        author.textContent = item.author + (item.date ? ' · ' + item.date : '');
-        rate.textContent = starText(item.rate);
+        author.textContent = item.author + (item.date ? ' · ' + formatReviewDate(item.date) : '');
+        setStars(rate, item.rate);
         text.textContent = item.text;
 
         if (item.productTitle) {
