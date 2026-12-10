@@ -16,6 +16,115 @@
  */
 
 /* ========================================================================
+ * BÖLÜM 0: ORTAK FİYAT YARDIMCILARI
+ *
+ * Fiyat okuma, biçimlendirme ve paket adedi hesabı tek yerden yapılır.
+ * Bu blok tumsayfalar.js, urundetay.js ve kategori.js başında birebir aynıdır:
+ * dosyalar tarayıcı önbelleğinde farklı sürümlerde kalabildiği için her dosya
+ * kendi kopyasını taşır, sayfada ilk yüklenen dosyanın kopyası kullanılır.
+ * Bir kuralı değiştirirken üç dosyayı birlikte güncelleyin ve sürüm adını
+ * (__otsPriceKitV1) artırın.
+ *
+ *  parse("₺1.399,92 KDV Dahil")   -> 1399.92  (okunamazsa NaN)
+ *  parse("1.250") -> 1250, parse("399.90") -> 399.9, parse("1,5") -> 1.5
+ *  Metinde birden fazla tutar varsa ilk tutar okunur:
+ *  parse("₺1.399,92(₺233,32 / adet)") -> 1399.92
+ *  amount(...)        -> parse ile aynı, okunamazsa 0
+ *  round(x)           -> kuruşa yuvarlar (1399.924 -> 1399.92, 69.996 -> 70)
+ *  formatMoney(x)     -> "₺1.399,92"
+ *  formatTL(x)        -> "1.399,92 TL"
+ *  formatNumber(x)    -> "1.399,92"
+ *  packageQuantity("Kadın Atlet 6'lı Paket") -> 6 (bulunamazsa 0)
+ * ====================================================================== */
+window.__otsPriceKitV1 = window.__otsPriceKitV1 || (function () {
+    'use strict';
+
+    var numberFormat = null;
+
+    function round(value) {
+        var number = Number(value);
+        if (!Number.isFinite(number)) return 0;
+        // Kayan nokta hatası (1.005 * 100 = 100.49999) kuruşu aşağı çekmesin.
+        return Math.round((number + (number >= 0 ? 1e-9 : -1e-9)) * 100) / 100;
+    }
+
+    function parse(value) {
+        if (typeof value === 'number') return Number.isFinite(value) ? value : NaN;
+
+        // Para birimi ve boşluklar ayırıcıdır: "₺749,90₺599,92" iki ayrı tutardır.
+        var text = String(value == null ? '' : value)
+            .replace(/\{\{[^}]*\}\}/g, ' ')
+            .replace(/&nbsp;/g, ' ')
+            .replace(/-\s*₺\s*/g, '-')
+            .replace(/₺|TL/g, ' ');
+        var match = text.match(/-?\d[\d.,]*/);
+        if (!match) return NaN;
+
+        var token = match[0].replace(/[.,]+$/, '');
+        var comma = token.lastIndexOf(',');
+        var dot = token.lastIndexOf('.');
+
+        if (comma > -1 && dot > -1) {
+            token = comma > dot ? token.replace(/\./g, '').replace(',', '.') : token.replace(/,/g, '');
+        } else if (comma > -1) {
+            // "1,5" / "399,90" ondalık; "1,250" binlik ayırıcıdır.
+            token = token.length - comma - 1 <= 2 && token.indexOf(',') === comma
+                ? token.replace(',', '.')
+                : token.replace(/,/g, '');
+        } else if (dot > -1 && (token.length - dot - 1 > 2 || token.indexOf('.') !== dot)) {
+            // "1.250" ve "1.250.000" binlik ayırıcıdır; "399.90" ondalıktır.
+            token = token.replace(/\./g, '');
+        }
+
+        var parsed = Number(token);
+        return Number.isFinite(parsed) ? parsed : NaN;
+    }
+
+    function amount(value) {
+        var parsed = parse(value);
+        return Number.isFinite(parsed) ? parsed : 0;
+    }
+
+    function formatNumber(value) {
+        var rounded = round(value);
+        try {
+            if (!numberFormat) {
+                numberFormat = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+            return numberFormat.format(rounded);
+        } catch (error) {
+            var parts = Math.abs(rounded).toFixed(2).split('.');
+            return (rounded < 0 ? '-' : '') + parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + parts[1];
+        }
+    }
+
+    function formatMoney(value) {
+        var text = formatNumber(value);
+        return text.charAt(0) === '-' ? '-₺' + text.slice(1) : '₺' + text;
+    }
+
+    function formatTL(value) {
+        return formatNumber(value) + ' TL';
+    }
+
+    function packageQuantity(name) {
+        var match = String(name || '').match(/(?:^|[\s(])(\d+)\s*['’ʼ]?\s*[lL][ıiİIuUüÜ](?=$|[\s),])/);
+        var quantity = match ? Number(match[1]) : 0;
+        return Number.isSafeInteger(quantity) && quantity > 0 ? quantity : 0;
+    }
+
+    return {
+        parse: parse,
+        amount: amount,
+        round: round,
+        formatNumber: formatNumber,
+        formatMoney: formatMoney,
+        formatTL: formatTL,
+        packageQuantity: packageQuantity
+    };
+}());
+
+/* ========================================================================
  * BÖLÜM 1: ÇOK SATANLAR SIRALAMASI
  *
  * Panelde varsayılan sıralama "Sıralama Seçiniz" (satış adedi ARTAN) olduğu
@@ -1190,15 +1299,16 @@ html body #ProductPageProductList.ots-showtime .ots-showtime-feature .mycartIcon
         var name = item.querySelector('.productName a');
         var price = item.querySelector('.productPrice .discountPriceSpan');
         if (!name || !price) return;
-        var quantity = name.textContent.match(/(?:^|[\s(])([2356])\s*['’ʼ]?\s*[lL][ıiİIuUüÜ](?=$|[\s),])/);
+        var priceKit = window.__otsPriceKitV1;
+        var quantity = priceKit.packageQuantity(name.textContent);
         var current = price.querySelector('.ots-unit-price, .ots-home-unit-price');
-        if (!quantity) { if (current && current.hasAttribute('data-ots-showtime-owned')) current.remove(); return; }
+        if (quantity < 2) { if (current && current.hasAttribute('data-ots-showtime-owned')) current.remove(); return; }
         if (current && !current.hasAttribute('data-ots-showtime-owned')) return;
         var saleText = Array.from(price.childNodes).filter(function (node) { return node.nodeType === 3; })
-            .map(function (node) { return node.textContent; }).join('').replace(/[^\d,.-]/g, '');
-        var sale = Number(saleText.replace(/\./g, '').replace(',', '.'));
+            .map(function (node) { return node.textContent; }).join(' ');
+        var sale = priceKit.amount(saleText);
         if (!Number.isFinite(sale) || sale <= 0) return;
-        var unit = (sale / Number(quantity[1])).toLocaleString('tr-TR', { minimumFractionDigits:2, maximumFractionDigits:2 });
+        var unit = priceKit.formatNumber(sale / quantity);
         if (!current) {
             current = document.createElement('span');
             current.className = 'ots-unit-price';

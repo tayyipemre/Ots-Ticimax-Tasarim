@@ -26,6 +26,115 @@
  *  15. Ürün detayda Trendyol yorumları gösterme
  */
 
+/* ========================================================================
+ * BÖLÜM 0: ORTAK FİYAT YARDIMCILARI
+ *
+ * Fiyat okuma, biçimlendirme ve paket adedi hesabı tek yerden yapılır.
+ * Bu blok tumsayfalar.js, urundetay.js ve kategori.js başında birebir aynıdır:
+ * dosyalar tarayıcı önbelleğinde farklı sürümlerde kalabildiği için her dosya
+ * kendi kopyasını taşır, sayfada ilk yüklenen dosyanın kopyası kullanılır.
+ * Bir kuralı değiştirirken üç dosyayı birlikte güncelleyin ve sürüm adını
+ * (__otsPriceKitV1) artırın.
+ *
+ *  parse("₺1.399,92 KDV Dahil")   -> 1399.92  (okunamazsa NaN)
+ *  parse("1.250") -> 1250, parse("399.90") -> 399.9, parse("1,5") -> 1.5
+ *  Metinde birden fazla tutar varsa ilk tutar okunur:
+ *  parse("₺1.399,92(₺233,32 / adet)") -> 1399.92
+ *  amount(...)        -> parse ile aynı, okunamazsa 0
+ *  round(x)           -> kuruşa yuvarlar (1399.924 -> 1399.92, 69.996 -> 70)
+ *  formatMoney(x)     -> "₺1.399,92"
+ *  formatTL(x)        -> "1.399,92 TL"
+ *  formatNumber(x)    -> "1.399,92"
+ *  packageQuantity("Kadın Atlet 6'lı Paket") -> 6 (bulunamazsa 0)
+ * ====================================================================== */
+window.__otsPriceKitV1 = window.__otsPriceKitV1 || (function () {
+    'use strict';
+
+    var numberFormat = null;
+
+    function round(value) {
+        var number = Number(value);
+        if (!Number.isFinite(number)) return 0;
+        // Kayan nokta hatası (1.005 * 100 = 100.49999) kuruşu aşağı çekmesin.
+        return Math.round((number + (number >= 0 ? 1e-9 : -1e-9)) * 100) / 100;
+    }
+
+    function parse(value) {
+        if (typeof value === 'number') return Number.isFinite(value) ? value : NaN;
+
+        // Para birimi ve boşluklar ayırıcıdır: "₺749,90₺599,92" iki ayrı tutardır.
+        var text = String(value == null ? '' : value)
+            .replace(/\{\{[^}]*\}\}/g, ' ')
+            .replace(/&nbsp;/g, ' ')
+            .replace(/-\s*₺\s*/g, '-')
+            .replace(/₺|TL/g, ' ');
+        var match = text.match(/-?\d[\d.,]*/);
+        if (!match) return NaN;
+
+        var token = match[0].replace(/[.,]+$/, '');
+        var comma = token.lastIndexOf(',');
+        var dot = token.lastIndexOf('.');
+
+        if (comma > -1 && dot > -1) {
+            token = comma > dot ? token.replace(/\./g, '').replace(',', '.') : token.replace(/,/g, '');
+        } else if (comma > -1) {
+            // "1,5" / "399,90" ondalık; "1,250" binlik ayırıcıdır.
+            token = token.length - comma - 1 <= 2 && token.indexOf(',') === comma
+                ? token.replace(',', '.')
+                : token.replace(/,/g, '');
+        } else if (dot > -1 && (token.length - dot - 1 > 2 || token.indexOf('.') !== dot)) {
+            // "1.250" ve "1.250.000" binlik ayırıcıdır; "399.90" ondalıktır.
+            token = token.replace(/\./g, '');
+        }
+
+        var parsed = Number(token);
+        return Number.isFinite(parsed) ? parsed : NaN;
+    }
+
+    function amount(value) {
+        var parsed = parse(value);
+        return Number.isFinite(parsed) ? parsed : 0;
+    }
+
+    function formatNumber(value) {
+        var rounded = round(value);
+        try {
+            if (!numberFormat) {
+                numberFormat = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+            return numberFormat.format(rounded);
+        } catch (error) {
+            var parts = Math.abs(rounded).toFixed(2).split('.');
+            return (rounded < 0 ? '-' : '') + parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + parts[1];
+        }
+    }
+
+    function formatMoney(value) {
+        var text = formatNumber(value);
+        return text.charAt(0) === '-' ? '-₺' + text.slice(1) : '₺' + text;
+    }
+
+    function formatTL(value) {
+        return formatNumber(value) + ' TL';
+    }
+
+    function packageQuantity(name) {
+        var match = String(name || '').match(/(?:^|[\s(])(\d+)\s*['’ʼ]?\s*[lL][ıiİIuUüÜ](?=$|[\s),])/);
+        var quantity = match ? Number(match[1]) : 0;
+        return Number.isSafeInteger(quantity) && quantity > 0 ? quantity : 0;
+    }
+
+    return {
+        parse: parse,
+        amount: amount,
+        round: round,
+        formatNumber: formatNumber,
+        formatMoney: formatMoney,
+        formatTL: formatTL,
+        packageQuantity: packageQuantity
+    };
+}());
+
 // ots-urun-detay-trendyol-yorumlari.js gibi yönlendiriciler bu dosyanın
 // sayfada çalıştığını buradan anlar.
 window.__otsUrunDetayLoaded = true;
@@ -1642,6 +1751,10 @@ window.__otsUrunDetayLoaded = true;
 (function (window, document) {
     'use strict';
 
+    // Ortak fiyat yardımcıları (Bölüm 0).
+    var parseTL = window.__otsPriceKitV1.amount;
+    var formatTL = window.__otsPriceKitV1.formatTL;
+
     if (window.otsShippingPanelStarted) {
         if (typeof window.otsShippingPanelRefresh === 'function') window.otsShippingPanelRefresh();
         return;
@@ -1712,30 +1825,6 @@ body #divKargoBedava { display:none!important; }
         style.id = STYLE_ID;
         style.textContent = css;
         (document.head || document.documentElement).appendChild(style);
-    }
-
-    function parseTL(value) {
-        var text = String(value || '').replace(/\s/g, '').replace(/[^\d,.-]/g, '');
-        var comma = text.lastIndexOf(',');
-        var dot = text.lastIndexOf('.');
-
-        if (comma > -1 && dot > -1) {
-            text = comma > dot ? text.replace(/\./g, '').replace(',', '.') : text.replace(/,/g, '');
-        } else if (comma > -1) {
-            text = text.replace(/\./g, '').replace(',', '.');
-        } else if (dot > -1 && text.length - dot - 1 > 2) {
-            text = text.replace(/\./g, '');
-        }
-
-        var amount = Number(text);
-        return Number.isFinite(amount) ? amount : 0;
-    }
-
-    function formatTL(value) {
-        return Number(value || 0).toLocaleString('tr-TR', {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2
-        }) + ' TL';
     }
 
     function getCartTotal() {
@@ -2479,6 +2568,10 @@ body #divKargoBedava { display:none!important; }
 (function () {
     'use strict';
 
+    // Ortak fiyat yardımcıları (Bölüm 0).
+    var parsePrice = window.__otsPriceKitV1.amount;
+    var formatTL = window.__otsPriceKitV1.formatTL;
+
     var DISCOUNT_RATE = 0.05;
     // Kredi kartına vade farksız taksit sayısı; taksit tutarı ürün fiyatından hesaplanır.
     var INSTALLMENT_COUNT = 3;
@@ -2641,41 +2734,6 @@ body #divKargoBedava { display:none!important; }
         if (!element) return false;
         var style = window.getComputedStyle(element);
         return style.display !== 'none' && style.visibility !== 'hidden' && element.offsetParent !== null;
-    }
-
-    function parsePrice(value) {
-        if (!value) return 0;
-
-        var text = String(value)
-            .replace(/\{\{[^}]+\}\}/g, '')
-            .replace(/&nbsp;/g, ' ')
-            .replace(/[^\d.,]/g, '')
-            .trim();
-
-        if (!text) return 0;
-
-        if (text.indexOf(',') > -1) {
-            text = text.replace(/\./g, '').replace(',', '.');
-        } else {
-            var parts = text.split('.');
-            // "1.250" gibi tek noktadan sonra üç hane binlik ayırıcıdır, ondalık değil.
-            if (parts.length > 2 || (parts.length === 2 && parts[1].length === 3)) {
-                text = parts.join('');
-            }
-        }
-
-        var price = parseFloat(text);
-        return Number.isFinite(price) ? price : 0;
-    }
-
-    function formatTL(value) {
-        var safeValue = Number.isFinite(value) ? value : 0;
-        var truncatedValue = Math.floor(safeValue * 100) / 100;
-
-        return new Intl.NumberFormat('tr-TR', {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2
-        }).format(truncatedValue) + ' TL';
     }
 
     function normalizeUrl(url) {
@@ -3038,6 +3096,10 @@ body #divKargoBedava { display:none!important; }
 (function () {
     'use strict';
 
+    // Ortak fiyat yardımcıları (Bölüm 0).
+    var parsePrice = window.__otsPriceKitV1.amount;
+    var formatPrice = window.__otsPriceKitV1.formatMoney;
+
     var STYLE_ID = 'otsPaymentOptionsStyles';
     var SHELL_ID = 'otsPaymentOptions';
     var RENDER_DELAY = null;
@@ -3149,38 +3211,6 @@ body #divKargoBedava { display:none!important; }
         ].join('\n');
 
         document.head.appendChild(style);
-    }
-
-    function parsePrice(value) {
-        var text = String(value || '')
-            .replace(/\{\{[^}]+\}\}/g, '')
-            .replace(/[^\d.,]/g, '')
-            .trim();
-
-        if (!text) return 0;
-
-        if (text.indexOf(',') > -1) {
-            text = text.replace(/\./g, '').replace(',', '.');
-        } else {
-            var parts = text.split('.');
-            // "1.250" gibi tek noktadan sonra üç hane binlik ayırıcıdır, ondalık değil.
-            if (parts.length > 2 || (parts.length === 2 && parts[1].length === 3)) {
-                text = parts.join('');
-            }
-        }
-
-        var parsed = parseFloat(text);
-        return Number.isFinite(parsed) ? parsed : 0;
-    }
-
-    function formatPrice(value) {
-        var safeValue = Number.isFinite(value) ? value : 0;
-        var truncatedValue = Math.floor(safeValue * 100) / 100;
-
-        return '₺' + new Intl.NumberFormat('tr-TR', {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2
-        }).format(truncatedValue);
     }
 
     function text(selector) {
@@ -4445,6 +4475,10 @@ body #divKargoBedava { display:none!important; }
 (function () {
     'use strict';
 
+    // Ortak fiyat yardımcıları (Bölüm 0).
+    var getPackageQuantity = window.__otsPriceKitV1.packageQuantity;
+    var parseTurkishPrice = window.__otsPriceKitV1.amount;
+
     var STYLE_ID = 'otsDetailEnhancementsStyles';
     var TOAST_ID = 'otsDetailShareToast';
     var pending = false;
@@ -4516,29 +4550,6 @@ body.ots-detail-enhanced .ots-detail-toast.is-visible { opacity:1; transform:tra
         document.head.appendChild(style);
     }
 
-    function getPackageQuantity(name) {
-        var match = String(name || '').match(/(?:^|[\s(])(\d+)\s*['’ʼ]?\s*[lL][ıiİIuUüÜ](?=$|[\s),])/);
-        var quantity = match ? Number(match[1]) : 0;
-        return Number.isSafeInteger(quantity) && quantity > 0 ? quantity : 0;
-    }
-
-    function parseTurkishPrice(text) {
-        var value = String(text || '').replace(/\s/g, '').replace(/[^\d,.-]/g, '');
-        var comma = value.lastIndexOf(',');
-        var dot = value.lastIndexOf('.');
-
-        if (comma > -1 && dot > -1) {
-            value = comma > dot ? value.replace(/\./g, '').replace(',', '.') : value.replace(/,/g, '');
-        } else if (comma > -1) {
-            value = value.length - comma - 1 <= 2 ? value.replace(/\./g, '').replace(',', '.') : value.replace(/,/g, '');
-        } else if (dot > -1 && value.length - dot - 1 > 2) {
-            value = value.replace(/\./g, '');
-        }
-
-        value = Number(value);
-        return Number.isFinite(value) ? value : 0;
-    }
-
     function productName() {
         var title = document.querySelector('.RightDetail .ProductName h1 > span:not(.productcode), .RightDetail .ProductName h1');
         return title ? title.textContent.replace(/\s+/g, ' ').trim() : document.title;
@@ -4564,10 +4575,7 @@ body.ots-detail-enhanced .ots-detail-toast.is-visible { opacity:1; transform:tra
                 return;
             }
 
-            var unit = (total / quantity).toLocaleString('tr-TR', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
-            });
+            var unit = window.__otsPriceKitV1.formatNumber(total / quantity);
             var label = '(₺' + unit + ' / adet)';
             if (kdv.textContent !== label) kdv.textContent = label;
             kdv.classList.add('ots-detail-unit-price');
@@ -5125,6 +5133,10 @@ body.ots-detail-enhanced .ots-detail-toast.is-visible { opacity:1; transform:tra
 (function () {
     'use strict';
 
+    // Ortak fiyat yardımcıları (Bölüm 0).
+    var parseTurkishNumber = window.__otsPriceKitV1.parse;
+    var formatPrice = window.__otsPriceKitV1.formatMoney;
+
     if (window.__otsDetailCalculatedOldPriceLoaded) return;
     window.__otsDetailCalculatedOldPriceLoaded = true;
 
@@ -5189,27 +5201,6 @@ body.ots-detail-enhanced .ots-detail-toast.is-visible { opacity:1; transform:tra
         (document.head || document.documentElement).appendChild(style);
     }
 
-    function parseTurkishNumber(value) {
-        var clean = String(value || '').replace(/\s/g, '').replace(/[^\d,.-]/g, '');
-        var comma = clean.lastIndexOf(',');
-        var dot = clean.lastIndexOf('.');
-
-        if (comma > -1 && dot > -1) {
-            clean = comma > dot
-                ? clean.replace(/\./g, '').replace(',', '.')
-                : clean.replace(/,/g, '');
-        } else if (comma > -1) {
-            clean = clean.length - comma - 1 <= 2
-                ? clean.replace(/\./g, '').replace(',', '.')
-                : clean.replace(/,/g, '');
-        } else if (dot > -1 && clean.length - dot - 1 > 2) {
-            clean = clean.replace(/\./g, '');
-        }
-
-        var parsed = Number(clean);
-        return Number.isFinite(parsed) ? parsed : NaN;
-    }
-
     function readPercentage(source) {
         if (!source) return NaN;
 
@@ -5222,21 +5213,6 @@ body.ots-detail-enhanced .ots-detail-toast.is-visible { opacity:1; transform:tra
         var percentage = Number.parseFloat(match[1].replace(',', '.'));
         // %100 fiyatı sıfırlar ve sonsuz geri yükleme döngüsüne girer; geçerli aralık 0-100 (hariç).
         return percentage > 0 && percentage < 100 ? percentage : NaN;
-    }
-
-    function formatPrice(value) {
-        try {
-            return new Intl.NumberFormat('tr-TR', {
-                style: 'currency',
-                currency: 'TRY',
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
-            }).format(value);
-        } catch (error) {
-            return '₺' + value.toFixed(2)
-                .replace('.', ',')
-                .replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-        }
     }
 
     function pricesEqual(first, second) {
