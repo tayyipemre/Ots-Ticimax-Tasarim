@@ -18,11 +18,26 @@
 
 window.__otsAnasayfaLoaded = true;
 
+/* Yorum alanı (.customer-comments) panelde yoksa script etiketinin hemen
+ * ardına oluşturulur. Instagram şeridi de bu alanın önüne yerleşir; böylece
+ * panelde yalnızca anasayfa.min.js etiketinin bulunması yeterlidir. */
+(function () {
+    'use strict';
+
+    var script = document.currentScript;
+    if (document.querySelector('.customer-comments')) return;
+    if (!script || !script.parentNode || !document.body || !document.body.contains(script)) return;
+
+    var host = document.createElement('div');
+    host.className = 'customer-comments';
+    script.parentNode.insertBefore(host, script.nextSibling);
+}());
+
 /* ========================================================================
  * BÖLÜM 1: INSTAGRAM VİDEOLARI
  *
  * Instagram öne çıkan videolarını yatay kaydırılabilir şerit olarak gösterir.
- * Video listesi ots-instagram-videolari.json manifestinden okunur.
+ * Video listesi veri/instagram.json dosyasından okunur.
  * ====================================================================== */
 (function () {
     'use strict';
@@ -30,7 +45,9 @@ window.__otsAnasayfaLoaded = true;
     var SELECTOR = '.ots-instagram-videos';
     var STYLE_ID = 'otsInstagramVideosStyle';
     var HIGHLIGHT_URL = 'https://www.instagram.com/stories/highlights/17994209442115512/';
-    var MANIFEST_URL = 'https://cdn.jsdelivr.net/gh/tayyipemre/Ots-Ticimax-Tasarim@91a4ada/ots-instagram-videolari.json';
+    // Commit'e sabitlenmiş adres: liste değişince veri/instagram.json güncellenir,
+    // commit edilir ve buradaki commit kodu yenisiyle değiştirilir.
+    var MANIFEST_URL = 'https://cdn.jsdelivr.net/gh/tayyipemre/Ots-Ticimax-Tasarim@57313bf/veri/instagram.json';
     var cleanupArrows = null;
 
     function el(tag, className, text) {
