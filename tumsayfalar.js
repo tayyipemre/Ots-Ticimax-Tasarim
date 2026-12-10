@@ -140,6 +140,71 @@ window.__otsPriceKitV1 = window.__otsPriceKitV1 || (function () {
     };
 }());
 
+/* ------------------------------------------------------------------------
+ * ORTAK SEPET VE VARYANT KANCALARI
+ *
+ * Ticimax'ın cart.add.diagram (sepete ekleme sonucu), listVariantModule.render
+ * (varyant seçenekleri) ve listVariantModule.approve (son seçim) fonksiyonları
+ * sayfa başına yalnızca BİR kez sarmalanır; kategori kartları (kategori.js) ve
+ * vitrin kartları (tumsayfalar.js Bölüm 15) kendi işleyicilerini buraya ekler.
+ * Eskiden her modül bu fonksiyonları ayrı ayrı ve her sayfa yenilemesinde
+ * tekrar sarmaladığından zincir sürekli uzuyordu.
+ *
+ * Bu blok tumsayfalar.js ve kategori.js başında birebir aynıdır; sayfada ilk
+ * yüklenen dosyanın kopyası kullanılır. İşleyici true döndürürse olayı
+ * üstlenmiş sayılır ve Ticimax'ın kendi fonksiyonu çalışmaz.
+ * ---------------------------------------------------------------------- */
+window.__otsCartHooksV1 = window.__otsCartHooksV1 || (function () {
+    'use strict';
+
+    var handlers = { diagram: [], render: [], approve: [] };
+    var hookedAdd = null;
+    var hookedModule = null;
+
+    function run(list, context, args) {
+        for (var i = 0; i < list.length; i += 1) {
+            try {
+                if (list[i].apply(context, args) === true) return true;
+            } catch (error) {
+                if (window.console && typeof window.console.warn === 'function') {
+                    window.console.warn('ÖTS sepet kancası çalıştırılamadı:', error);
+                }
+            }
+        }
+        return false;
+    }
+
+    function wrap(owner, property, list) {
+        var original = owner[property];
+        if (typeof original !== 'function') return false;
+        owner[property] = function () {
+            if (run(list, this, arguments)) return undefined;
+            return original.apply(this, arguments);
+        };
+        return true;
+    }
+
+    function install() {
+        var add = window.cart && window.cart.add;
+        if (add && add !== hookedAdd && wrap(add, 'diagram', handlers.diagram)) hookedAdd = add;
+
+        var module = window.listVariantModule;
+        if (module && module !== hookedModule &&
+            typeof module.render === 'function' && typeof module.approve === 'function') {
+            wrap(module, 'render', handlers.render);
+            wrap(module, 'approve', handlers.approve);
+            hookedModule = module;
+        }
+    }
+
+    function on(type, handler) {
+        if (handlers[type] && handlers[type].indexOf(handler) === -1) handlers[type].push(handler);
+        install();
+    }
+
+    return { on: on, install: install };
+}());
+
 /* ========================================================================
  * BÖLÜM 1: HEADER MİSAFİR ÜYE MENÜSÜ
  *
@@ -6652,41 +6717,55 @@ window.__otsPriceKitV1 = window.__otsPriceKitV1 || (function () {
         }, SUCCESS_VISIBLE_MS);
     }
 
-    function installSuccessHook() {
+    // Sepete ekleme sonucu (cart.add.diagram): vitrin penceresinden eklenen
+    // ürün başarılıysa Ticimax bildirimi yerine vitrin bildirimi gösterilir.
+    function handleCartDiagram(response) {
         var add = window.cart && window.cart.add;
-        if (!add || typeof add.diagram !== 'function' || add.diagram.otsHomeShowcaseNotice) return;
-
-        var original = add.diagram;
-        var wrapped = function (response) {
-            var unique = add.model && add.model.productUnique;
-            var fromShowcase = pendingUnique !== null && unique === pendingUnique;
-            pendingUnique = null;
-            if (fromShowcase && response && response.isError === false && Object.prototype.hasOwnProperty.call(productNames, unique)) {
-                showSuccess(productNames[unique]);
-                return;
-            }
-            return original.apply(this, arguments);
-        };
-        wrapped.otsHomeShowcaseNotice = true;
-        add.diagram = wrapped;
+        var unique = add && add.model && add.model.productUnique;
+        var fromShowcase = pendingUnique !== null && unique === pendingUnique;
+        if (pendingUnique !== null) pendingUnique = null;
+        if (fromShowcase && response && response.isError === false && Object.prototype.hasOwnProperty.call(productNames, unique)) {
+            showSuccess(productNames[unique]);
+            return true;
+        }
+        return false;
     }
 
-    function installManualApproveHook(module) {
-        if (!module || typeof module.approve !== 'function' || module.approve.otsHomeManualApprove) return;
-
-        var originalApprove = module.approve;
-        var wrappedApprove = function () {
-            if (activeDialog && module.params.unique === activeDialog.unique) {
-                activeDialog.selectedVariantId = Number(module.params.variantId) || 0;
-                updateModalAddButton();
-                scrollDialogTo(activeDialog.dialog.querySelector('.ots-home-modal-add'));
-                return;
-            }
-            return originalApprove.apply(this, arguments);
-        };
-        wrappedApprove.otsHomeManualApprove = true;
-        module.approve = wrappedApprove;
+    // Son seçimde (approve) ürün hemen sepete eklenmez; pencere içindeki
+    // "Sepete Ekle" butonu etkinleşir.
+    function handleVariantApprove() {
+        var module = window.listVariantModule;
+        if (activeDialog && module && module.params.unique === activeDialog.unique) {
+            activeDialog.selectedVariantId = Number(module.params.variantId) || 0;
+            updateModalAddButton();
+            scrollDialogTo(activeDialog.dialog.querySelector('.ots-home-modal-add'));
+            return true;
+        }
+        return false;
     }
+
+    function handleVariantRender(values) {
+        var module = window.listVariantModule;
+        if (activeDialog && module && module.params.unique === activeDialog.unique) {
+            renderVariantBoxes(values);
+            return true;
+        }
+        return false;
+    }
+
+    var cartHooksRegistered = false;
+    function installSuccessHook() {
+        var hooks = window.__otsCartHooksV1;
+        if (!cartHooksRegistered) {
+            cartHooksRegistered = true;
+            hooks.on('diagram', handleCartDiagram);
+            hooks.on('render', handleVariantRender);
+            hooks.on('approve', handleVariantApprove);
+        }
+        // cart ve listVariantModule sonradan oluşabilir; kanca yalnızca bir kez kurulur.
+        hooks.install();
+    }
+
 
     function addSelectedVariantToCart() {
         if (!activeDialog || !activeDialog.cartData || Number(activeDialog.selectedVariantId) <= 0) return;
@@ -6776,18 +6855,7 @@ window.__otsPriceKitV1 = window.__otsPriceKitV1 || (function () {
     }
 
     function startVariantSelection(module, panel, trigger) {
-        if (!module.render.otsHomeVariantBoxes) {
-            var originalRender = module.render;
-            var wrappedRender = function (values) {
-                if (activeDialog && module.params.unique === activeDialog.unique) {
-                    renderVariantBoxes(values);
-                    return;
-                }
-                return originalRender.apply(this, arguments);
-            };
-            wrappedRender.otsHomeVariantBoxes = true;
-            module.render = wrappedRender;
-        }
+        installSuccessHook();
 
         panel.replaceChildren();
         panel.classList.add('active');
@@ -7022,7 +7090,7 @@ window.__otsPriceKitV1 = window.__otsPriceKitV1 || (function () {
             link.setAttribute('aria-busy', 'true');
 
             try {
-                installManualApproveHook(module);
+                installSuccessHook();
                 openDialog(card, panel, link, data, piece);
                 startVariantSelection(module, panel, link);
             } catch (error) {
