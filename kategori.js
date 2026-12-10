@@ -18,8 +18,15 @@
 /* ========================================================================
  * BÖLÜM 1: ÇOK SATANLAR SIRALAMASI
  *
- * Kategori verisini satış adedine göre arka planda sıralar.
- * Sayfanın adresini değiştirmeden ürün listesini ve sayfalamayı günceller.
+ * Panelde varsayılan sıralama "Sıralama Seçiniz" (satış adedi ARTAN) olduğu
+ * için kategori, ziyaretçi bir sıralama seçmemişse "Çok Satanlar"a çevrilir.
+ *
+ * Ticimax'ın kendi sortingClick() akışı kullanılır: liste platformun API'si
+ * ile yenilenir, "Çok Satanlar" butonu seçili görünür, adres ?sira=... alır ve
+ * sayfalama aynı sırayı korur. Ziyaretçinin seçtiği sıralama (adreste sira
+ * parametresi varsa) hiçbir zaman değiştirilmez.
+ * Platform fonksiyonları bulunamazsa eski yöntem (sayfayı arka planda
+ * çok satanlar sırasıyla çekip listeyi değiştirmek) yedek olarak çalışır.
  * ====================================================================== */
 (function () {
     'use strict';
@@ -27,13 +34,70 @@
     if (window.__otsBestSellerSortLoaded) return;
     window.__otsBestSellerSortLoaded = true;
 
+    var BEST_SELLER_VALUE = 'SATISADEDI|DESC';
+    var BEST_SELLER_PARAM = 'satis-adedi|azalan';
+    var WAIT_LIMIT_MS = 8000;
+
+    function hasVisitorSort() {
+        // Ziyaretçi bir sıralama seçtiyse (veya paylaşılan bir sıralı bağlantıyla
+        // geldiyse) adres sira parametresi taşır; bu seçime dokunulmaz.
+        return new URL(window.location.href).searchParams.has('sira');
+    }
+
+    function getSortings() {
+        var model = window.extraFilterObject;
+        return model && Array.isArray(model.Sortings) ? model.Sortings : null;
+    }
+
+    function refreshListingUi(list) {
+        if (!list || typeof window.otsProductListingInit !== 'function') return;
+        var observer = new MutationObserver(function () {
+            observer.disconnect();
+            window.otsProductListingInit();
+        });
+        observer.observe(list, { childList: true });
+        window.setTimeout(function () { observer.disconnect(); }, 15000);
+    }
+
+    function applyNativeSort(sortings) {
+        var bestSeller = sortings.filter(function (item) {
+            return String(item.value || '').toUpperCase() === BEST_SELLER_VALUE;
+        })[0];
+        if (!bestSeller || bestSeller.selected) return true;
+
+        var selected = sortings.filter(function (item) { return item.selected && !item.isStokFilter; })[0];
+        // Yalnızca platformun ilk (varsayılan) seçeneği seçiliyken değiştir.
+        if (selected && selected !== sortings[0]) return true;
+
+        refreshListingUi(document.querySelector('#ProductPageProductList'));
+        window.sortingClick(bestSeller.id);
+        return true;
+    }
+
     function loadBestSellers() {
         // Bu dosya kategori dışında yüklense bile ağ isteği yapma.
         if (!document.querySelector('#ProductPageProductList')) return;
+        if (hasVisitorSort()) return;
 
+        var startedAt = Date.now();
+
+        (function waitForPlatform() {
+            var sortings = getSortings();
+            if (sortings && sortings.length && typeof window.sortingClick === 'function') {
+                applyNativeSort(sortings);
+                return;
+            }
+            if (Date.now() - startedAt < WAIT_LIMIT_MS) {
+                window.setTimeout(waitForPlatform, 100);
+                return;
+            }
+            if (!hasVisitorSort()) loadBestSellersFallback();
+        })();
+    }
+
+    function loadBestSellersFallback() {
         var requestUrl = new URL(window.location.href);
-        if (requestUrl.searchParams.get('sira') === 'satis-adedi|azalan') return;
-        requestUrl.searchParams.set('sira', 'satis-adedi|azalan');
+        requestUrl.searchParams.set('sira', BEST_SELLER_PARAM);
 
         // Mevcut filtre, sayfa ve kategori parametreleri korunur; adres çubuğu değişmez.
         fetch(requestUrl.pathname + requestUrl.search, {
