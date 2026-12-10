@@ -1,7 +1,7 @@
 /*
  * ÖTS İÇ GİYİM - TÜM SAYFALAR ORTAK MODÜLLERİ
  *
- * Yükleme adresi : https://ornekler.com.tr/js/ots/tumsayfalar.js
+ * Yükleme adresi : https://cdn.jsdelivr.net/gh/tayyipemre/Ots-Ticimax-Tasarim@master/tumsayfalar.min.js
  * Çalıştığı yer  : Sitenin tüm sayfaları
  *
  * Header, footer, arama, açılır menüler ve ürün kartı iyileştirmeleri gibi her

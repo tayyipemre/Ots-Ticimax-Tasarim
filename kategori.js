@@ -1,7 +1,7 @@
 /*
  * ÖTS İÇ GİYİM - KATEGORİ SAYFASI MODÜLLERİ
  *
- * Yükleme adresi : https://ornekler.com.tr/js/ots/kategori.js
+ * Yükleme adresi : https://cdn.jsdelivr.net/gh/tayyipemre/Ots-Ticimax-Tasarim@master/kategori.min.js
  * Çalıştığı yer  : Kategori ve ürün listeleme sayfaları
  *
  * Kategori sayfasındaki sıralama, listeleme/filtre arayüzü, vitrin satırları ve

@@ -1,7 +1,7 @@
 /*
  * ÖTS İÇ GİYİM - HAKKIMIZDA SAYFASI
  *
- * Yükleme adresi : https://ornekler.com.tr/js/ots/sayfalar/hakkimizda.js
+ * Yükleme adresi : https://cdn.jsdelivr.net/gh/tayyipemre/Ots-Ticimax-Tasarim@master/sayfalar/hakkimizda.min.js
  * Çalıştığı yer  : Hakkımızda sayfası
  *
  * Yalnızca bu sayfada çalışan arayüz modülüdür.

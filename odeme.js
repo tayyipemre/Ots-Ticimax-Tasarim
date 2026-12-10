@@ -1,7 +1,7 @@
 /*
  * ÖTS İÇ GİYİM - ÖDEME SAYFASI MODÜLLERİ
  *
- * Yükleme adresi : https://ornekler.com.tr/js/ots/odeme.js
+ * Yükleme adresi : https://cdn.jsdelivr.net/gh/tayyipemre/Ots-Ticimax-Tasarim@master/odeme.min.js
  * Çalıştığı yer  : Checkout ödeme adımı (/checkout?step=payment); Google Tag
  *                  Manager (GTM-KBF9BXW) "Özel HTML" etiketiyle yüklenir
  *

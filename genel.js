@@ -1,7 +1,7 @@
 /*
  * ÖTS İÇ GİYİM - GENEL ARAYÜZ MODÜLLERİ
  *
- * Yükleme adresi : https://ornekler.com.tr/js/ots/genel.js
+ * Yükleme adresi : https://cdn.jsdelivr.net/gh/tayyipemre/Ots-Ticimax-Tasarim@master/genel.min.js
  * Çalıştığı yer  : Üyelik, şifre, iletişim sayfaları ve çerez bildirimi
  *
  * Oturum, üyelik, iletişim ve çerez akışlarını tek dosyada toplar.

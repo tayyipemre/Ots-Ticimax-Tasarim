@@ -1,7 +1,7 @@
 /*
  * ÖTS İÇ GİYİM - KAMPANYALAR SAYFASI
  *
- * Yükleme adresi : https://ornekler.com.tr/js/ots/sayfalar/kampanyalar.js
+ * Yükleme adresi : (canlıda kullanılmıyor; kampanyalar sayfası panelde HTML olarak yönetiliyor)
  * Çalıştığı yer  : Kampanyalar sayfası
  *
  * Yalnızca bu sayfada çalışan arayüz modülüdür.

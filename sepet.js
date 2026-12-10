@@ -1,7 +1,7 @@
 /*
  * ÖTS İÇ GİYİM - SEPET SAYFASI MODÜLLERİ
  *
- * Yükleme adresi : https://ornekler.com.tr/js/ots/sepet.js
+ * Yükleme adresi : https://cdn.jsdelivr.net/gh/tayyipemre/Ots-Ticimax-Tasarim@master/sepet.min.js
  * Çalıştığı yer  : Checkout (/checkout) sayfası; tumsayfalar.js Bölüm 2 tarafından yüklenir
  *
  * Ticimax checkout uygulamasındaki boş sepet görünümünü, hediye çarkını ve

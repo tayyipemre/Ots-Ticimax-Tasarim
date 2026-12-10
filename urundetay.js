@@ -1,7 +1,7 @@
 /*
  * ÖTS İÇ GİYİM - ÜRÜN DETAY SAYFASI MODÜLLERİ
  *
- * Yükleme adresi : https://ornekler.com.tr/js/ots/urundetay.js
+ * Yükleme adresi : https://cdn.jsdelivr.net/gh/tayyipemre/Ots-Ticimax-Tasarim@master/urundetay.min.js
  * Çalıştığı yer  : Ürün detay sayfaları
  *
  * Ürün detayındaki bağımsız arayüz modüllerini tek dosyada toplar. Bölümler ortak
@@ -177,8 +177,7 @@ window.__otsLinksV1 = window.__otsLinksV1 || (function () {
     };
 }());
 
-// ots-urun-detay-trendyol-yorumlari.js gibi yönlendiriciler bu dosyanın
-// sayfada çalıştığını buradan anlar.
+// Başka bir yükleyici bu dosyanın sayfada çalıştığını buradan anlayabilir.
 window.__otsUrunDetayLoaded = true;
 
 /* ========================================================================
@@ -5939,8 +5938,8 @@ body.ots-detail-enhanced .ots-detail-toast.is-visible { opacity:1; transform:tra
  *
  * Trendyol mağaza ve ürün yorumlarını (yorumlar.json) ürün özellikleri
  * alanının üstünde, 4'erli sayfalanan kartlar hâlinde gösterir.
- * Bu bölümün tek kaynağı burasıdır; ots-urun-detay-trendyol-yorumlari.js
- * yalnızca bu dosyayı yükleyen bir yönlendiricidir.
+ * Bu bölümün tek kaynağı burasıdır (eski ots-urun-detay-trendyol-yorumlari.js
+ * dosyası kaldırıldı).
  * ====================================================================== */
 
 (function () {
@@ -5960,7 +5959,7 @@ body.ots-detail-enhanced .ots-detail-toast.is-visible { opacity:1; transform:tra
     }
 
     /* --- ORTAK YORUM KURALLARI ---------------------------------------------
-     * Bu blok ana sayfa (ots-ana-sayfa-yorumlari.js), ürün detayı (urundetay.js
+     * Bu blok ana sayfa (anasayfa.js Bölüm 2), ürün detayı (urundetay.js
      * Bölüm 15) ve müşteri yorumları sayfasında (sayfalar/yorumlar.js) birebir
      * aynıdır. Dosyalar farklı sayfalarda ayrı ayrı yüklendiği için her biri
      * kendi kopyasını taşır; bir kuralı değiştirirken üç dosyayı birlikte

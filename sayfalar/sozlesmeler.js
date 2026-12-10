@@ -1,7 +1,7 @@
 /*
  * ÖTS İÇ GİYİM - SÖZLEŞMELER SAYFASI
  *
- * Yükleme adresi : https://ornekler.com.tr/js/ots/sayfalar/sozlesmeler.js
+ * Yükleme adresi : https://cdn.jsdelivr.net/gh/tayyipemre/Ots-Ticimax-Tasarim@master/sayfalar/sozlesmeler.min.js
  * Çalıştığı yer  : Sözleşme sayfaları (UyelikSozlesme.aspx)
  *
  * Yalnızca bu sayfada çalışan arayüz modülüdür.

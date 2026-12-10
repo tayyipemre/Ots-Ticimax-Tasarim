@@ -1,7 +1,7 @@
 /*
  * ÖTS İÇ GİYİM - MÜŞTERİ YORUMLARI SAYFASI
  *
- * Yükleme adresi : https://ornekler.com.tr/js/ots/sayfalar/yorumlar.js
+ * Yükleme adresi : https://cdn.jsdelivr.net/gh/tayyipemre/Ots-Ticimax-Tasarim@master/sayfalar/yorumlar.min.js
  * Çalıştığı yer  : Müşteri yorumları sayfası
  *
  * Yalnızca bu sayfada çalışan arayüz modülüdür.
@@ -52,7 +52,7 @@
     }
 
     /* --- ORTAK YORUM KURALLARI ---------------------------------------------
-     * Bu blok ana sayfa (ots-ana-sayfa-yorumlari.js), ürün detayı (urundetay.js
+     * Bu blok ana sayfa (anasayfa.js Bölüm 2), ürün detayı (urundetay.js
      * Bölüm 15) ve müşteri yorumları sayfasında (sayfalar/yorumlar.js) birebir
      * aynıdır. Dosyalar farklı sayfalarda ayrı ayrı yüklendiği için her biri
      * kendi kopyasını taşır; bir kuralı değiştirirken üç dosyayı birlikte
