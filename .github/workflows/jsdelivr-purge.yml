@@ -1,6 +1,6 @@
 # ÖTS İÇ GİYİM - jsDelivr önbellek temizleme
 # master'a her push'ta değişen .js dosyalarının jsDelivr @master önbelleğini temizler.
-# Sitedeki <script src=".../ots-ticimax@master/<ad>.min.js"> etiketleri böylece dakikalar içinde yeni kodu alır.
+# Sitedeki <script src=".../Ots-Ticimax-Tasarim@master/<ad>.min.js"> etiketleri böylece dakikalar içinde yeni kodu alır.
 name: jsDelivr purge
 
 on:
