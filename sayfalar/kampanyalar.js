@@ -47,7 +47,7 @@
             title: 'Tüm Ürünlerde %20 İndirim Fırsatı!',
             subtitle: 'Havale ödemelerinde %5 ekstra indirim',
             description: 'Sepet avantajı ve havale/EFT fırsatı birlikte seni bekliyor.',
-            image: 'ic-giyim-indirim-8a21.jpg',
+            image: 'aralik-indirimleri-e725.jpg',
             url: 'https://www.otsicgiyim.com/sepet-kampanyasi',
             cta: 'Kampanyayı incele',
             pill: '%20 + %5'
