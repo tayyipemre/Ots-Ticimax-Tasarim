@@ -1,10 +1,15 @@
 /*
  * ÖTS İÇ GİYİM - KAMPANYALAR SAYFASI
  *
- * Yükleme adresi : (canlıda kullanılmıyor; kampanyalar sayfası panelde HTML olarak yönetiliyor)
- * Çalıştığı yer  : Kampanyalar sayfası
+ * Yükleme adresi : https://cdn.jsdelivr.net/gh/tayyipemre/Ots-Ticimax-Tasarim@master/sayfalar/kampanyalar.min.js
+ * Çalıştığı yer  : Kampanyalar sayfası (/kampanyalar)
  *
- * Yalnızca bu sayfada çalışan arayüz modülüdür.
+ * Sayfanın tüm içeriği buradan üretilir; panelde yalnızca script etiketi
+ * bulunur. Kampanya eklemek, bitirmek veya metin değiştirmek için aşağıdaki
+ * HERO ve CAMPAIGNS listelerini düzenleyip GitHub'a göndermek yeterlidir:
+ *   - active: true  -> kart renkli ve tıklanabilir
+ *   - active: false -> kart gri, "Şu an aktif değil" yazar
+ *   - image: Ticimax "sayfatasarim/sayfa33" klasöründeki dosya adı
  *
  * Bölümler:
  *  1. Kampanya kartları ve bülten formu
@@ -13,8 +18,10 @@
 /* ========================================================================
  * BÖLÜM 1: KAMPANYA KARTLARI VE BÜLTEN FORMU
  *
- * Aktif/pasif kampanyaları veri listesinden üretir, eski sayfa içeriğini
- * güvenle gizler ve var olan Ticimax bülten gönderim akışını tekrar kullanır.
+ * Aktif/pasif kampanyaları veri listesinden üretir ve var olan Ticimax bülten
+ * gönderim akışını tekrar kullanır. Bülten formu kodla oluşturulur: Ticimax
+ * sayfayı kendi <form> etiketine sardığı için panele yazılan <form> tarayıcıda
+ * siliniyor ve kayıt çalışmıyordu.
  * ====================================================================== */
 (function () {
     'use strict';
@@ -22,15 +29,25 @@
     var ROOT_ID = 'otsCampaignPage';
     var STYLE_ID = 'otsCampaignPageStyles';
     var WHATSAPP_URL = 'https://api.whatsapp.com/send?phone=902163135687&text=' + encodeURIComponent('Merhaba, ÖTS kampanyaları hakkında bilgi almak istiyorum. ');
+    var IMAGE_BASE = 'https://static.ticimax.cloud/cdn-cgi/image/width=1200,quality=99,format=webp/30662/uploads/sayfatasarim/sayfa33/';
+    // Sayfa, panelde bu script etiketinin bulunduğu yere kurulur.
+    var SCRIPT = document.currentScript;
 
-    var campaigns = [
+    // Sağ üstteki öne çıkan kampanya kutusu.
+    var HERO = {
+        title: 'Tüm ürünlerde %20 indirim.',
+        text: 'Şu an aktif fırsat, sepet avantajını havale/EFT ödemelerinde ek indirimle birleştirir.',
+        badges: ['%20 indirim', '%5 EFT avantajı', 'Vade farksız 3 taksit']
+    };
+
+    var CAMPAIGNS = [
         {
             active: true,
             tag: 'Aralık Fırsatları',
             title: 'Tüm Ürünlerde %20 İndirim Fırsatı!',
             subtitle: 'Havale ödemelerinde %5 ekstra indirim',
             description: 'Sepet avantajı ve havale/EFT fırsatı birlikte seni bekliyor.',
-            image: 'https://static.ticimax.cloud/cdn-cgi/image/width=1497,quality=99,format=webp/30662/uploads/sayfatasarim/sayfa33/ic-giyim-indirim-8a21.jpg',
+            image: 'ic-giyim-indirim-8a21.jpg',
             url: 'https://www.otsicgiyim.com/sepet-kampanyasi',
             cta: 'Kampanyayı incele',
             pill: '%20 + %5'
@@ -41,7 +58,7 @@
             title: 'İlk Üyeliğe Özel 100 TL İndirim!',
             subtitle: 'Havale ödemelerinde %5 ekstra indirim',
             description: 'Sepet avantajı ve havale/EFT fırsatı birlikte seni bekliyor.',
-            image: 'https://static.ticimax.cloud/cdn-cgi/image/width=1905,quality=99,format=webp/30662/uploads/sayfatasarim/sayfa33/ic-giyim-ucretsiz-kargo-8d11.jpg',
+            image: 'ic-giyim-ucretsiz-kargo-8d11.jpg',
             url: 'https://www.otsicgiyim.com/sepet-kampanyasi',
             cta: 'Kampanyayı incele',
             pill: '100 TL + %5'
@@ -52,7 +69,7 @@
             title: 'Tüm Ürünlerde %30 İndirim Fırsatı!',
             subtitle: '3000 TL ve üzeri alışverişlerde 250 TL indirim',
             description: 'Sepet avantajı ve havale/EFT fırsatı birlikte seni bekliyor.',
-            image: 'https://static.ticimax.cloud/cdn-cgi/image/width=1497,quality=99,format=webp/30662/uploads/sayfatasarim/sayfa33/ic-giyim-indirim-8a211.jpg',
+            image: 'kasim-indirimleri-489a.jpg',
             url: 'https://www.otsicgiyim.com/sepet-kampanyasi',
             cta: 'Kampanyayı incele',
             pill: '%30 + 250 TL'
@@ -63,7 +80,7 @@
             title: 'Tüm Ürünlerde %20 İndirim Fırsatı!',
             subtitle: 'Havale ödemelerinde %5 ekstra indirim',
             description: 'Sepet avantajı ve havale/EFT fırsatı birlikte seni bekliyor.',
-            image: 'https://static.ticimax.cloud/cdn-cgi/image/width=1497,quality=99,format=webp/30662/uploads/sayfatasarim/sayfa33/ic-giyim-indirim-8a21.jpg',
+            image: 'ic-giyim-indirim-8a21.jpg',
             url: 'https://www.otsicgiyim.com/sepet-kampanyasi',
             cta: 'Kampanyayı incele',
             pill: '%20 + %5'
@@ -74,7 +91,7 @@
             title: 'Tüm Kadın ve Erkek İç Giyim Ürünlerinde %10 İndirim',
             subtitle: 'Havale ödemelerinde %5 ekstra indirim',
             description: 'Sepet avantajı ve havale/EFT fırsatı birlikte seni bekliyor.',
-            image: 'https://static.ticimax.cloud/cdn-cgi/image/width=1960,quality=99,format=webp/30662/uploads/sayfatasarim/sayfa33/kadin-erkek-ic-giyim-316a.jpg',
+            image: 'kadin-erkek-ic-giyim-316a.jpg',
             url: 'https://www.otsicgiyim.com/sepet-kampanyasi',
             cta: 'Kampanyayı incele',
             pill: '%10 + %5'
@@ -85,7 +102,7 @@
             title: 'Okula Geri Dönüş Başladı',
             subtitle: 'Tüm çocuk iç giyim ürünlerinde 3 Al 2 Öde',
             description: 'Çocuk koleksiyonlarında okul dönemine konforlu başlangıç.',
-            image: 'https://static.ticimax.cloud/cdn-cgi/image/width=1960,quality=99,format=webp/30662/uploads/sayfatasarim/sayfa33/ic-giyim-indirim-fc0f.jpg',
+            image: 'ic-giyim-indirim-fc0f.jpg',
             url: 'https://www.otsicgiyim.com/3-al-2-ode',
             cta: '3 Al 2 Öde’ye git',
             pill: '3 Al 2 Öde'
@@ -596,7 +613,7 @@
             '<article class="ots-campaign-card' + (isActive ? '' : ' is-passive') + '">',
             '  <div class="ots-campaign-card-inner">',
             '    <' + imageTag + ' class="ots-campaign-image"' + imageAttributes + '>',
-            '      <img src="' + campaign.image + '" alt="' + campaign.title + '" loading="lazy">',
+            '      <img src="' + IMAGE_BASE + campaign.image + '" alt="' + campaign.title + '" decoding="async" loading="lazy">',
             '      <span class="ots-campaign-pill">' + campaign.pill + '</span>',
             '    </' + imageTag + '>',
             '    <div class="ots-campaign-content">',
@@ -618,6 +635,7 @@
         var root = document.createElement('section');
         root.id = ROOT_ID;
         root.setAttribute('aria-label', 'ÖTS kampanyaları');
+        root.setAttribute('data-ots-campaign-page', 'ready');
         root.innerHTML = [
             '<div class="ots-campaign-page-wrap">',
             '  <div class="ots-campaign-hero">',
@@ -627,13 +645,13 @@
             '      <p class="ots-campaign-lead">Güncel indirimleri, sepet avantajlarını ve ödeme fırsatlarını tek sayfada takip edin. Size uygun kampanyayı seçin, alışverişinizi daha avantajlı tamamlayın.</p>',
             '    </div>',
             '    <aside class="ots-campaign-hero-panel">',
-            '      <strong>Tüm ürünlerde %20 indirim.</strong>',
-            '      <p>Şu an aktif fırsat, sepet avantajını havale/EFT ödemelerinde ek indirimle birleştirir.</p>',
-            '      <div class="ots-campaign-mini-badges"><span>%20 indirim</span><span>%5 EFT avantajı</span><span>Vade farksız 3 taksit</span></div>',
+            '      <strong>' + HERO.title + '</strong>',
+            '      <p>' + HERO.text + '</p>',
+            '      <div class="ots-campaign-mini-badges">' + HERO.badges.map(function (badge) { return '<span>' + badge + '</span>'; }).join('') + '</div>',
             '    </aside>',
             '  </div>',
             '  <div class="ots-campaign-grid">',
-            campaigns.map(createCampaignCard).join(''),
+            CAMPAIGNS.map(createCampaignCard).join(''),
             '  </div>',
             '  <div class="ots-campaign-cta">',
             '    <div class="ots-campaign-signup">',
@@ -648,7 +666,7 @@
             '    <div class="ots-campaign-message-card">',
             '      <h2>WhatsApp ile kampanya bildirimi alın.</h2>',
             '      <p>Kampanya bilgi mesajı gönderin; aktif fırsatlar ve alışveriş avantajları hakkında hızlıca bilgi alın.</p>',
-            '      <a class="ots-campaign-message-cta" href="#" data-ots-campaign-url="' + WHATSAPP_URL + '" aria-label="WhatsApp üzerinden kampanya bilgi mesajı gönder">WhatsApp’tan mesaj gönder <span aria-hidden="true">→</span></a>',
+            '      <a class="ots-campaign-message-cta" href="' + WHATSAPP_URL + '" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp üzerinden kampanya bilgi mesajı gönder">WhatsApp’tan mesaj gönder <span aria-hidden="true">→</span></a>',
             '    </div>',
             '  </div>',
             '</div>'
@@ -702,31 +720,27 @@
         });
     }
 
-    function bindCampaignMessage(root) {
-        var button = qs('.ots-campaign-message-cta', root);
-        if (!button) return;
-
-        button.addEventListener('click', function (event) {
-            var url = button.getAttribute('data-ots-campaign-url');
-            if (!url) return;
-
-            event.preventDefault();
-            window.open(url, '_blank', 'noopener,noreferrer');
-        });
-    }
-
     function mount() {
+        var existing = document.getElementById(ROOT_ID);
+        if (existing && existing.getAttribute('data-ots-campaign-page') === 'ready') return true;
+
         var holder = qs('#mainHolder_divDesign');
-        if (!holder || document.getElementById(ROOT_ID)) return false;
+        if (!existing && !holder) return false;
 
         injectStyles();
-
         var page = createPage();
-        holder.insertBefore(page, holder.firstChild);
-        hideLegacyContent(holder);
-        bindForm(page);
-        bindCampaignMessage(page);
 
+        if (existing) {
+            // Panelde eski statik kopya kaldıysa yerine buradaki güncel içerik geçer.
+            existing.parentNode.replaceChild(page, existing);
+        } else if (SCRIPT && SCRIPT.parentNode && document.body && document.body.contains(SCRIPT)) {
+            SCRIPT.parentNode.insertBefore(page, SCRIPT.nextSibling);
+        } else {
+            holder.insertBefore(page, holder.firstChild);
+            hideLegacyContent(holder);
+        }
+
+        bindForm(page);
         return true;
     }
 
